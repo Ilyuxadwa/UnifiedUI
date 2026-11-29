@@ -18,6 +18,15 @@ MOBILE_PLATFORMS  = {ft.PagePlatform.ANDROID, ft.PagePlatform.IOS}
 LANDSCAPE = [ft.DeviceOrientation.LANDSCAPE_LEFT, ft.DeviceOrientation.LANDSCAPE_RIGHT]
 PORTRAIT  = [ft.DeviceOrientation.PORTRAIT_UP,    ft.DeviceOrientation.PORTRAIT_DOWN]
 
+TOP_BAR_PADDING = 16
+TOP_BAR_ICON_SIZE = 36
+ICON_BUTTON_PADDING = 8
+DIVIDER_HEIGHT = 5
+DIVIDER_MARGIN = 20
+FOOTER_HEIGHT = 48
+BODY_PADDING_X = 16
+BODY_PADDING_Y = 12
+
 
 
 class App:
@@ -27,7 +36,7 @@ class App:
     def __init__(self):
         self.page: ft.Page = None
         self.settings: Settings | None = None
-        self.body: ft.ListView = ft.ListView(expand=True, spacing=0, padding=ft.Padding(left=16, right=16, top=12, bottom=12))
+        self.body: ft.ListView = self.new_body()
         self.version: str = "0.99"
         self.theme: Theme = get_theme("Light")
         self.orientation: str = "landscape"
@@ -150,6 +159,19 @@ class App:
         window.resizable = False
         window.maximizable = False
         self.page.update()
+        await self.wait_page_resize()
+
+
+    async def wait_page_resize(self):
+        last = (self.page.width, self.page.height)
+        stable = 0
+        for _ in range(40):
+            await asyncio.sleep(0.05)
+            current = (self.page.width, self.page.height)
+            stable = stable + 1 if current == last else 0
+            if stable >= 6:
+                break
+            last = current
 
 
     def set_window_bounds(self, width: int, height: int, left: int | None = None, top: int | None = None):
@@ -214,23 +236,33 @@ class App:
         )
 
 
+    def new_body(self):
+        return ft.ListView(expand=True, spacing=0, padding=ft.Padding(left=BODY_PADDING_X, right=BODY_PADDING_X, top=BODY_PADDING_Y, bottom=BODY_PADDING_Y))
+
+
+    def top_bar_height(self):
+        s = utils.scale(self.size)
+        return int((TOP_BAR_PADDING * 2 + TOP_BAR_ICON_SIZE) * s + ICON_BUTTON_PADDING * 2)
+
+
     def app_ui(self):
         s = utils.scale(self.size)
 
         if self.ui_builder:
-            self.body = ft.ListView(expand=True, spacing=0, padding=ft.Padding(left=16, right=16, top=12, bottom=12))
+            self.body = self.new_body()
             self.ui_builder(self)
 
         right_controls = self.build_top_bar_controls()
         self.top_bar_row = ft.Row(spacing=0, controls=right_controls)
-            
+
         return self.page.add(ft.Column(
             expand=True,
             spacing=0,
             controls=[
                 ft.Container(
                     bgcolor=self.theme.background,
-                    padding=16 * s,
+                    height=self.top_bar_height(),
+                    padding=TOP_BAR_PADDING * s,
                     content=ft.Row(
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
@@ -247,13 +279,14 @@ class App:
                     )
                 ),
                 ft.Container(
-                    height=5 * s,
+                    height=DIVIDER_HEIGHT * s,
                     border_radius=999,
                     bgcolor=self.theme.additional_color,
-                    margin=20 * s
+                    margin=DIVIDER_MARGIN * s
                 ),
                 self.body,
                 ft.Container(
+                    height=FOOTER_HEIGHT * s,
                     padding=ft.Padding(left=0, top=0, right=16 * s, bottom=12 * s),
                     alignment=ft.Alignment(1, 1),
                     content=ft.Text(
@@ -341,8 +374,8 @@ class App:
                 size=int(24 * s)
             ),
             content=ft.Container(
-                width=self.page.window.width - 100 * s,
-                height=self.page.window.height - 100 * s,
+                width=self.page.width - 100 * s,
+                height=self.page.height - 100 * s,
                 content=ft.Column(
                     tight=True,
                     spacing=int(16 * s),
@@ -536,9 +569,10 @@ class App:
         return self
     
     def get_work_area(self) -> tuple[int, int]:
-        s = self.scale = utils.scale(self.size)
-        if self.page:
-            return self.page.window.width - int(32*s), self.page.window.height - int(24*s)
+        s = utils.scale(self.size)
+        if self.page and self.page.width:
+            chrome_h = self.top_bar_height() + (DIVIDER_HEIGHT + DIVIDER_MARGIN * 2 + FOOTER_HEIGHT) * s
+            return self.page.width - BODY_PADDING_X * 2, self.page.height - chrome_h - BODY_PADDING_Y * 2
         else:
             return utils.get_screen_resolution()
         
@@ -577,8 +611,8 @@ class App:
                     ),
                     content = ft.Container(
                         bgcolor=self.theme.additional_color,
-                        width=self.page.window.width - 300 * s,
-                        height=self.page.window.height - 100 * s,
+                        width=self.page.width - 300 * s,
+                        height=self.page.height - 100 * s,
                         border_radius=self.theme.border_radius,
                         padding = 16*s,
                         content=ft.Column(

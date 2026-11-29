@@ -6,9 +6,9 @@ from . import utils
 def adapt_dimensions(app, dim: str, size: int):
     w, h = app.get_work_area()
     if dim == "w":
-        return int(w * (size / 100) - (32 * utils.scale(app.size)))
+        return int(w * size / 100)
     elif dim == "h":
-        return int(h * (size / 100) - (24 * utils.scale(app.size)))
+        return int(h * size / 100)
     else:
         raise ValueError("Invalid dimension. Use 'w' for width or 'h' for height.")
 

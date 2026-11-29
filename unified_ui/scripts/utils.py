@@ -24,7 +24,7 @@ def get_screen_resolution() -> tuple[int, int]:
     return 1920, 1080
 
 
-def get_work_area() -> tuple[int, int, int, int]:
+def get_work_area():
     if platform.system() == "Windows":
         try:
             import ctypes, ctypes.wintypes
@@ -38,7 +38,7 @@ def get_work_area() -> tuple[int, int, int, int]:
     return 0, 0, w, h
 
 
-def get_visible_window_bounds(title: str) -> tuple[int, int, int, int] | None:
+def get_visible_window_bounds(title: str):
     if platform.system() != "Windows":
         return None
     try:
