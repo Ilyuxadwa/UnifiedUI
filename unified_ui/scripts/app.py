@@ -77,7 +77,7 @@ class App:
                     label="Size",
                     type="dropdown",
                     value=self.size,
-                    options=["full", "1/2", "1/4"],
+                    options=["full", "full window", "1/2", "1/4"],
                     on_change=lambda val: self.set_size(val)
                 ))
 
@@ -103,27 +103,7 @@ class App:
                 await self.page.set_allowed_device_orientations(orientations)
 
         elif self.page.platform in DESKTOP_PLATFORMS:
-            screen_w, screen_h = utils.get_screen_resolution()
-
-            if self.size == "full":
-                self.page.window.width = screen_w
-                self.page.window.height = screen_h
-                self.page.window.left = 0
-                self.page.window.top = 0
-                self.page.window.title_bar_hidden = True
-                self.page.window.maximized = True
-            else:
-                if self.size == "1/2": divisor = 1.5
-                else: divisor = 2.0
-                self.page.window.title_bar_hidden = False
-                self.page.window.maximized = False
-                self.page.window.width = int(screen_w / divisor)
-                self.page.window.height = int(screen_h / divisor) + 40
-                self.page.update()
-                await self.page.window.center()
-
-            self.page.window.resizable = False
-            self.page.window.maximizable = False
+            await self.apply_window_size()
 
         self.initialized = True
 
@@ -137,6 +117,68 @@ class App:
 
         if self.on_ready_async:
             self.page.run_task(self.on_ready_async, self)
+
+
+    async def apply_window_size(self):
+        window = self.page.window
+        screen_w, screen_h = utils.get_screen_resolution()
+        area_left, area_top, area_w, area_h = utils.get_work_area()
+
+        window.resizable = True
+        window.maximizable = True
+        window.full_screen = False
+        window.maximized = False
+        self.page.update()
+        await asyncio.sleep(0.15)
+
+        window.title_bar_hidden = self.size in ("full", "full window")
+        self.page.update()
+        await asyncio.sleep(0.05)
+
+        if self.size == "full":
+            window.full_screen = True
+            self.page.update()
+        elif self.size == "full window":
+            self.set_window_bounds(area_w, area_h, area_left, area_top)
+            await self.fit_visible_bounds(area_w, area_h, area_left, area_top)
+        else:
+            divisor = 1.5 if self.size == "1/2" else 2.0
+            self.set_window_bounds(int(screen_w / divisor), int(screen_h / divisor))
+            await self.fit_visible_bounds(int(screen_w / divisor), int(screen_h / divisor))
+            await window.center()
+
+        window.resizable = False
+        window.maximizable = False
+        self.page.update()
+
+
+    def set_window_bounds(self, width: int, height: int, left: int | None = None, top: int | None = None):
+        window = self.page.window
+
+        window.width, window.height = width + 1, height + 1
+        if left is not None:
+            window.left, window.top = left + 1, top + 1
+        self.page.update()
+
+        window.width, window.height = width, height
+        if left is not None:
+            window.left, window.top = left, top
+        self.page.update()
+
+
+    async def fit_visible_bounds(self, width: int, height: int, left: int | None = None, top: int | None = None):
+        await asyncio.sleep(0.15)
+        visible = utils.get_visible_window_bounds(self.page.title)
+        if visible is None:
+            return
+
+        window = self.page.window
+        v_left, v_top, v_w, v_h = visible
+        new_w, new_h = window.width + width - v_w, window.height + height - v_h
+        if left is None:
+            self.set_window_bounds(new_w, new_h)
+        else:
+            self.set_window_bounds(new_w, new_h, window.left + left - v_left, window.top + top - v_top)
 
 
     def apply_picker_themes(self):
@@ -258,7 +300,7 @@ class App:
                 on_click=lambda e: self.open_settings()
             ))
 
-        if self.size == "full" and self.page.platform in DESKTOP_PLATFORMS:
+        if self.size in ("full", "full window") and self.page.platform in DESKTOP_PLATFORMS:
             right_controls.append(
                 ft.IconButton(
                     icon=ft.Icons.CLOSE_ROUNDED,
@@ -392,8 +434,8 @@ class App:
         return self
 
     def set_size(self, size: str):
-        if size not in ("full", "1/2", "1/4"):
-            raise ValueError(f"Invalid size '{size}'. Use 'full', '1/2' or '1/4'.")
+        if size not in ("full", "full window", "1/2", "1/4"):
+            raise ValueError(f"Invalid size '{size}'. Use 'full', 'full window', '1/2' or '1/4'.")
         self.size = size
         return self
     
