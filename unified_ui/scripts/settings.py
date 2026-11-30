@@ -116,7 +116,7 @@ class Settings:
 
 
     def build_controls(self, app, delete_all) -> tuple[list[ft.Control], dict]:
-        s = utils.scale(app.size)
+        s = app.get_scale()
         controls = []
         refs = {}
 
@@ -175,16 +175,16 @@ class Settings:
 
 
     def build_category(self, f: SettingsField, app, refs: dict):
-        s = utils.scale(app.size)
+        s = app.get_scale()
         if f.type == "dropdown":
-            ctrl = tools.dropdown(app, 14,
+            ctrl = tools.dropdown(app, f.options,
                 label=f.label,
                 value=f.value,
-                options=[tools.doption(app, o) for o in f.options]
+                font_size=14
             )
 
         elif f.type == "toggle":
-            switch = tools.switch(app, 14, value=f.value)
+            switch = tools.switch(app, value=f.value, font_size=14)
             ctrl = ft.Container(
                 border=ft.Border(
                     top=ft.BorderSide(app.theme.outline_width, app.theme.outline),
@@ -194,7 +194,7 @@ class Settings:
                 bgcolor=app.theme.entry,
                 border_radius=8,
                 padding=12 * s,
-                height = tools.adapt_dimensions(app, "h", 20),
+                height = tools.adapt_height(app, 20),
                 content=ft.Row(
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     controls=[
@@ -207,8 +207,8 @@ class Settings:
             return ctrl
 
         elif f.type == "text":
-            ctrl = tools.entry(app, 14,
-                    label=f.label,
+            ctrl = tools.entry(app, f.label,
+                    font_size=14,
                     value=str(f.value) if f.value is not None else "")
 
         elif f.type == "slider":
@@ -227,7 +227,7 @@ class Settings:
                 bgcolor=app.theme.entry,
                 border_radius=8,
                 padding=12 * s,
-                height = tools.adapt_dimensions(app, "h", 20),
+                height = tools.adapt_height(app, 20),
                 content=ft.Column(
                     spacing=0,
                     controls=[
@@ -240,8 +240,8 @@ class Settings:
             return ctrl
 
         elif f.type == "directory":
-            entry = tools.entry(app, 14,
-                label=f.label,
+            entry = tools.entry(app, f.label,
+                font_size=14,
                 value=str(f.value) if f.value is not None else "",
                 hint_text="Enter folder path...")
             entry.expand = True

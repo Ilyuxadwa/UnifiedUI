@@ -54,7 +54,3 @@ def get_visible_window_bounds(title: str):
         return round(rect.left * k), round(rect.top * k), round((rect.right - rect.left) * k), round((rect.bottom - rect.top) * k)
     except Exception:
         return None
-
-
-def scale(size: str):
-    return {"full": 1.0, "full window": 1.0, "1/2": 0.75, "1/4": 0.5}[size]

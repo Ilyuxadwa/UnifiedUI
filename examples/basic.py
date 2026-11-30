@@ -35,33 +35,33 @@ def ui(app):
         logger.fail("Oh no, again fail...")
         
     date_picker = ft.DatePicker()
-    app.add_element(app.alignment("rcenter", 
-                        ft.Button("Main Button", width = tools.adapt_dimensions(app, "w", 14), height = tools.adapt_dimensions(app, "h", 10), style=tools.main_button_style(app, 12, padding = 5), icon=ft.Icons.SETTINGS_ROUNDED, on_click=lambda: app.page.show_dialog(date_picker)),
-                        ft.Button("Additional Button", width = tools.adapt_dimensions(app, "w", 16), height = tools.adapt_dimensions(app, "h", 8), style=tools.additional_button_style(app, 12, padding = 5), icon=ft.Icons.SETTINGS_ROUNDED, on_click=lambda: app.show_logs(logger)),
-                        ft.Button("Okay", width = tools.adapt_dimensions(app, "w", 12), height = tools.adapt_dimensions(app, "h", 6), style=tools.ok_button_style(app, 12, padding = 5)),
-                        ft.Button("Cancel", width = tools.adapt_dimensions(app, "w", 12), height = tools.adapt_dimensions(app, "h", 6), style=tools.cancel_button_style(app, 12, padding = 5)),
+    app.add_element(app.alignment("rcenter",
+                        tools.main_button(app, "Main Button", w=14, h=10, font_size=18, icon=ft.Icons.SETTINGS_ROUNDED, on_click=lambda: app.page.show_dialog(date_picker)),
+                        tools.additional_button(app, "Additional Button", w=16, h=8, font_size=18, icon=ft.Icons.SETTINGS_ROUNDED, on_click=lambda: app.show_logs(logger)),
+                        tools.ok_button(app, "Okay", w=12, h=6, font_size=18),
+                        tools.cancel_button(app, "Cancel", w=12, h=6, font_size=18),
                     expand=True))
     app.add_element(app.alignment("rspace_around",
-                        ft.Text("Primary Text", style=tools.primary_text_style(app, 18)),
-                        ft.Text("Secondary Text", style=tools.secondary_text_style(app, 18)),
+                        tools.primary_text(app, "Primary Text", font_size=32),
+                        tools.secondary_text(app, "Secondary Text", font_size=32),
                     expand=True))
     app.add_element(app.alignment("rspace_evenly",
-                        tools.entry(app, 12, label="Entry 1", hint_text="Text", width=tools.adapt_dimensions(app, "w", 32), height=tools.adapt_dimensions(app, "h", 16)),
-                        tools.dropdown(app, 12, label="Dropdown 1", options=[tools.doption(app, "Option 1"), tools.doption(app, "Option 2"), tools.doption(app, "Option 3")], width=tools.adapt_dimensions(app, "w", 16), height=tools.adapt_dimensions(app, "h", 16)),
-                        tools.slider(app),
+                        tools.entry(app, "Entry 1", w=32, h=16, font_size=18, hint_text="Text"),
+                        tools.dropdown(app, ["Option 1", "Option 2", "Option 3"], label="Dropdown 1", w=16, h=16, font_size=18),
+                        tools.slider(app, w=20),
                     expand=True))
     app.add_element(app.alignment("rspace_evenly",
-                        tools.radio_group(app, tools.radio(app, 12, label="Radio 1", value="option1", width=tools.adapt_dimensions(app, "w", 10)), tools.radio(app, 12, label="Radio 2", value="option2", width=tools.adapt_dimensions(app, "w", 10))),
-                        tools.checkbox(app, 12, label="Checkbox", width=tools.adapt_dimensions(app, "w", 10)),
-                        tools.switch(app, 12, label="Switch", width=tools.adapt_dimensions(app, "w", 12)),
+                        tools.radio_group(app, tools.radio(app, "Radio 1", "option1", w=10, font_size=18), tools.radio(app, "Radio 2", "option2", w=10, font_size=18)),
+                        tools.checkbox(app, "Checkbox", w=10, font_size=18),
+                        tools.switch(app, "Switch", w=12, font_size=18),
                     expand=True))
     app.add_element(app.alignment("rspace_evenly",
-                        tools.progress_bar(app, width=tools.adapt_dimensions(app, "w", 32), height=tools.adapt_dimensions(app, "h", 4), value=0.7),
-                        tools.progress_ring(app, width=tools.adapt_dimensions(app, "w", 8), height=tools.adapt_dimensions(app, "w", 8), value=0.4),
+                        tools.progress_bar(app, w=32, h=4, value=0.7),
+                        tools.progress_ring(app, size=8, value=0.4),
                     expand=True))
     app.add_element(app.alignment("rcenter",
                         table.build(),
-                    expand=True, height=tools.adapt_dimensions(app, "h", 50)))
+                    expand=True, h=50))
 
     
 def main(app):

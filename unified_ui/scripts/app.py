@@ -42,6 +42,7 @@ class App:
         self.orientation: str = "landscape"
         self.title: str = ""
         self.size: str = "full"
+        self.screen_width: int | None = None
         self.fixed_size: bool = False
         self.initialized: bool = False
         self.allow_deleting: bool = False
@@ -227,11 +228,11 @@ class App:
                 today_foreground_color=t.primary,
                 today_bgcolor={ft.ControlState.DEFAULT: t.entry},
                 year_foreground_color=t.primary,
-                weekday_text_style=tools.secondary_text_style(self, 16),
-                year_text_style=tools.secondary_text_style(self, 22),
+                weekday_text_style=tools.text_style(self, 16, t.secondary),
+                year_text_style=tools.text_style(self, 22, t.secondary),
                 divider_color=t.outline,
-                cancel_button_style=tools.cancel_button_style(self, 14),
-                confirm_button_style=tools.ok_button_style(self, 14),
+                cancel_button_style=ft.ButtonStyle(bgcolor=t.cancel_button, color=t.background, text_style=tools.text_style(self, 14, t.background)),
+                confirm_button_style=ft.ButtonStyle(bgcolor=t.ok_button, color=t.background, text_style=tools.text_style(self, 14, t.background)),
             ),
         )
 
@@ -241,12 +242,12 @@ class App:
 
 
     def top_bar_height(self):
-        s = utils.scale(self.size)
+        s = self.get_scale()
         return int((TOP_BAR_PADDING * 2 + TOP_BAR_ICON_SIZE) * s + ICON_BUTTON_PADDING * 2)
 
 
     def app_ui(self):
-        s = utils.scale(self.size)
+        s = self.get_scale()
 
         if self.ui_builder:
             self.body = self.new_body()
@@ -301,7 +302,7 @@ class App:
 
 
     def build_top_bar_controls(self):
-        s = utils.scale(self.size)
+        s = self.get_scale()
         right_controls = []
 
         if self.top_bar_controls:
@@ -348,7 +349,7 @@ class App:
 
 
     def open_settings(self):
-        s = utils.scale(self.size)
+        s = self.get_scale()
 
         if self.settings is None:
             controls, refs = [], {}
@@ -516,7 +517,7 @@ class App:
         self.top_bar_controls.append([icon, dialog_window, icon_color, tooltip, pages])
 
     def add_devider(self):
-        s = utils.scale(self.size)
+        s = self.get_scale()
         self.body.controls.append(ft.Container(
                             height=3 * s,
                             border_radius=999,
@@ -550,26 +551,26 @@ class App:
         return self
 
     def alignment(self, align_type, *controls, **kwargs):
-        match align_type:
-            case "cstart": return tools.column_align_start(self, *controls, **kwargs)
-            case "ccenter": return tools.column_align_center(self, *controls, **kwargs)
-            case "cend": return tools.column_align_end(self, *controls, **kwargs)
-            case "cspace_between": return tools.column_align_space_between(self, *controls, **kwargs)
-            case "cspace_around": return tools.column_align_space_around(self, *controls, **kwargs)
-            case "cspace_evenly": return tools.column_align_space_evenly(self, *controls, **kwargs)
-            case "rstart": return tools.row_align_start(self, *controls, **kwargs)
-            case "rcenter": return tools.row_align_center(self, *controls, **kwargs)
-            case "rend": return tools.row_align_end(self, *controls, **kwargs)
-            case "rspace_between": return tools.row_align_space_between(self, *controls, **kwargs)
-            case "rspace_around": return tools.row_align_space_around(self, *controls, **kwargs)
-            case "rspace_evenly": return tools.row_align_space_evenly(self, *controls, **kwargs)
+        kind, align = align_type[0], align_type[1:]
+        if kind not in ("r", "c") or align not in tools.ALIGNMENTS:
+            raise ValueError(f"Invalid alignment '{align_type}'. Use 'r' or 'c' followed by one of: {', '.join(tools.ALIGNMENTS)}.")
+        if kind == "r":
+            return tools.row(self, *controls, align=align, **kwargs)
+        return tools.column(self, *controls, align=align, **kwargs)
 
     def set_ui(self, builder):
         self.ui_builder = builder
         return self
     
+    def get_scale(self):
+        if self.page and self.page.width and self.page.platform in DESKTOP_PLATFORMS:
+            if self.screen_width is None:
+                self.screen_width = utils.get_screen_resolution()[0]
+            return self.page.width / self.screen_width
+        return 1.0
+
     def get_work_area(self) -> tuple[int, int]:
-        s = utils.scale(self.size)
+        s = self.get_scale()
         if self.page and self.page.width:
             chrome_h = self.top_bar_height() + (DIVIDER_HEIGHT + DIVIDER_MARGIN * 2 + FOOTER_HEIGHT) * s
             return self.page.width - BODY_PADDING_X * 2, self.page.height - chrome_h - BODY_PADDING_Y * 2
@@ -581,7 +582,7 @@ class App:
 
 
     def show_logs(self, logger: Logger):
-        s = utils.scale(self.size)
+        s = self.get_scale()
 
         raw_logs = logger.get()
         logs = []
