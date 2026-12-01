@@ -11,7 +11,7 @@
         "primary": "#ffffff",
         "secondary": "#808080",
         "shadow": "#ffffff",
-        "outline": "404040",
+        "outline": "#404040",
         "error": "#be2020",
         "warning": "#c6a41e",
         "info": "#b2b2b2",
