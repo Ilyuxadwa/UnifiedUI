@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Audio — UnifiedUI Docs</title>
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+    <link rel="stylesheet" href="css/style.css">
+    <script>document.documentElement.dataset.mode = localStorage.getItem("uui-docs-mode") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
+</head>
+<body data-page="audio">
+<div class="layout">
+    <nav class="sidebar" id="sidebar"></nav>
+    <main class="content">
+        <article>
+            <h1>Audio</h1>
+            <p class="lead"><code>AudioController</code> plays sounds from the <code>assets/sounds/</code> folder of your app.</p>
+<pre><code class="lang-python">
+from unified_ui.audio import AudioController
+
+def start(app):
+    sounds = AudioController(app.page, volume=0.8)
+    sounds.add_sound("click", "click.wav")
+    sounds.add_sound("music", "theme.mp3", volume=0.4, loop=True)
+    sounds.on_ready(lambda: sounds.play("music"))
+
+app.set_next(start)
+</code></pre>
+            <div class="note"><p>Create the controller in a <code>set_next</code> callback so the page exists when sounds are added.</p></div>
+
+            <h2>Methods</h2>
+            <table>
+                <thead><tr><th>Method</th><th>Description</th></tr></thead>
+                <tbody>
+                    <tr><td><code>AudioController(page, volume=1.0, muted=False)</code></td><td>Creates the controller.</td></tr>
+                    <tr><td><code>add_sound(name, src, volume=None, loop=False)</code></td><td>Loads a sound.</td></tr>
+                    <tr><td><code>on_ready(callback)</code></td><td>Called when all added sounds are loaded.</td></tr>
+                    <tr><td><code>play(name)</code> / <code>stop(name)</code> / <code>stop_all()</code></td><td>Playback control. Muted controllers do not play.</td></tr>
+                    <tr><td><code>set_volume(0..1)</code> / <code>get_volume()</code></td><td>Volume for all sounds.</td></tr>
+                    <tr><td><code>set_muted(bool)</code> / <code>is_muted()</code></td><td>Mute (also stops all sounds).</td></tr>
+                </tbody>
+            </table>
+        </article>
+    </main>
+    <aside class="toc" id="toc"></aside>
+</div>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Logger — UnifiedUI Docs</title>
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+    <link rel="stylesheet" href="css/style.css">
+    <script>document.documentElement.dataset.mode = localStorage.getItem("uui-docs-mode") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
+</head>
+<body data-page="logger">
+<div class="layout">
+    <nav class="sidebar" id="sidebar"></nav>
+    <main class="content">
+        <article>
+            <h1>Logger</h1>
+            <p class="lead">A simple in-memory log that shows colored entries in a dialog.</p>
+<pre><code class="lang-python">
+from unified_ui.logger import Logger
+
+logger = Logger()
+logger.info("Started")
+logger.warn("Low disk space")
+logger.error("Could not read file")
+logger.fail("Task failed")
+logger.success("Done")
+
+app.show_logs(logger)   # dialog with "Copy" and "Close" buttons
+</code></pre>
+            <p>Each entry is also printed to the console. In the dialog, each level uses its theme color (<code>info_color</code>, <code>warning_color</code>, and so on). See them on the <a href="themes.html">Themes</a> page.</p>
+
+            <h2>Methods</h2>
+            <table>
+                <thead><tr><th>Method</th><th>Description</th></tr></thead>
+                <tbody>
+                    <tr><td><code>info(msg)</code> / <code>warn(msg)</code> / <code>error(msg)</code> / <code>fail(msg)</code> / <code>success(msg)</code></td><td>Adds an entry of that level.</td></tr>
+                    <tr><td><code>get()</code></td><td>Returns all entries.</td></tr>
+                    <tr><td><code>clear()</code></td><td>Removes all entries.</td></tr>
+                    <tr><td><code>copy()</code></td><td>Copies all logs to the clipboard (uses <code>pyperclip</code>).</td></tr>
+                </tbody>
+            </table>
+        </article>
+    </main>
+    <aside class="toc" id="toc"></aside>
+</div>
+<script src="js/main.js"></script>
+</body>
+</html>

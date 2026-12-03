@@ -1,28 +1,41 @@
-import sys
-import os
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Examples — UnifiedUI Docs</title>
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+    <link rel="stylesheet" href="css/style.css">
+    <script>document.documentElement.dataset.mode = localStorage.getItem("uui-docs-mode") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
+</head>
+<body data-page="examples">
+<div class="layout">
+    <nav class="sidebar" id="sidebar"></nav>
+    <main class="content">
+        <article>
+            <h1>Examples</h1>
+            <p class="lead">Both examples are in the <code>examples/</code> folder of the UnifiedUI repository.</p>
+
+            <h2>basic.py</h2>
+            <p>Every widget, custom settings, a table and a logger.</p>
+<pre data-title="examples/basic.py"><code class="lang-python">
 import flet as ft
- 
-sys.path.append(os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "unified_ui", "scripts")))
- 
+
 from unified_ui import App, Settings, tools
 from unified_ui.logger import Logger
 
 
- 
 settings = Settings()
-example_settings_category = settings.add_category("example", "Example Settings")
-example_settings_category.add_dropdown("dropdown", "Example Dropdown", "option1", ["option1", "option2", "option3"],
-                        on_change=lambda value: print(f"Dropdown changed to: {value}"))
-example_settings_category.add_toggle("toggle", "Example Toggle", True, on_change=lambda value: print(f"Toggle changed to: {value}"))
-example_settings_category.add_text("text", "Example Text", "Hello, World!", on_change=lambda value
-                    : print(f"Text changed to: {value}"))
-example_settings_category.add_slider("slider", "Example Slider", 0.5, min_value=0.0, max_value=1.0, on_change=lambda value: print(f"Slider changed to: {value}"))
-example_settings_category.add_directory("directory", "Example Directory", on_change=lambda value: print(f"Directory changed to: {value}"))
-
+example = settings.add_category("example", "Example Settings")
+example.add_dropdown("dropdown", "Example Dropdown", "option1", ["option1", "option2", "option3"],
+                     on_change=lambda value: print(f"Dropdown changed to: {value}"))
+example.add_toggle("toggle", "Example Toggle", True, on_change=lambda value: print(f"Toggle changed to: {value}"))
+example.add_text("text", "Example Text", "Hello, World!", on_change=lambda value: print(f"Text changed to: {value}"))
+example.add_slider("slider", "Example Slider", 0.5, min_value=0.0, max_value=1.0, on_change=lambda value: print(f"Slider changed to: {value}"))
+example.add_directory("directory", "Example Directory", on_change=lambda value: print(f"Directory changed to: {value}"))
 
 
 def ui(app):
-
     logger = Logger()
     table = tools.Table(app, 12).cols("Column 1", "Column 2", "Column 3").add_row("Some 1", "Information 1", "Here 1").add_row("Some 2", "Information 2", "Here 2")
     table.size(w=80, h=50)
@@ -33,7 +46,7 @@ def ui(app):
         logger.error("Testing the error.")
         logger.success("You did it!")
         logger.fail("Oh no, again fail...")
-        
+
     date_picker = ft.DatePicker()
     app.add_element(app.alignment("rcenter",
                         tools.main_button(app, "Main Button", w=14, h=10, font_size=18, icon=ft.Icons.SETTINGS_ROUNDED, on_click=lambda: app.page.show_dialog(date_picker)),
@@ -63,10 +76,9 @@ def ui(app):
                         table.build(),
                     expand=True, h=50))
 
-    
+
 def main(app):
     print("The continuation of the app is running...")
-
 
 
 app = App()
@@ -78,3 +90,37 @@ app.set_ui(ui)
 app.set_next(main)
 app.allow_delete_saved()
 app.run("My App")
+</code></pre>
+
+            <h2>full_element.py</h2>
+            <p>One element that fills the whole work area, using the sizing helpers and theme attributes.</p>
+<pre data-title="examples/full_element.py"><code class="lang-python">
+import flet as ft
+
+from unified_ui import App, tools
+
+
+def ui(app):
+    app.add_element(ft.Container(
+        width=tools.adapt_width(app, 100),
+        height=tools.adapt_height(app, 100),
+        bgcolor=app.theme.button,
+        border_radius=app.theme.border_radius,
+        alignment=ft.Alignment(0, 0),
+        content=tools.primary_text(app, "100 x 100", font_size=32),
+    ))
+
+
+app = App()
+app.set_size("1/2")
+app.set_version("1.0.0")
+app.set_ui(ui)
+app.run("Full Element")
+</code></pre>
+        </article>
+    </main>
+    <aside class="toc" id="toc"></aside>
+</div>
+<script src="js/main.js"></script>
+</body>
+</html>

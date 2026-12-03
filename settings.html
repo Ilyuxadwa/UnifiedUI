@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Settings — UnifiedUI Docs</title>
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+    <link rel="stylesheet" href="css/style.css">
+    <script>document.documentElement.dataset.mode = localStorage.getItem("uui-docs-mode") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
+</head>
+<body data-page="settings">
+<div class="layout">
+    <nav class="sidebar" id="sidebar"></nav>
+    <main class="content">
+        <article>
+            <h1>Settings</h1>
+            <p class="lead">The settings dialog opens from the gear icon in the top bar. Add your own categories and fields to it.</p>
+            <p>A <strong>System</strong> category is always added first. It has <code>Theme</code>, plus <code>Size</code> on desktop unless the size is fixed.</p>
+<pre><code class="lang-python">
+from unified_ui import Settings
+
+settings = Settings()
+audio = settings.add_category("audio", "Audio")
+audio.add_toggle("muted", "Mute", False, on_change=lambda v: print(v))
+audio.add_slider("volume", "Volume", 0.5, min_value=0, max_value=1, divisions=10)
+
+app.custom_settings(settings)
+</code></pre>
+
+            <h2>Field types</h2>
+            <table>
+                <thead><tr><th>Method</th><th>Value</th></tr></thead>
+                <tbody>
+                    <tr><td><code>add_dropdown(id, label, value, options, on_change=None)</code></td><td>string</td></tr>
+                    <tr><td><code>add_toggle(id, label, value, on_change=None)</code></td><td>bool</td></tr>
+                    <tr><td><code>add_text(id, label, value="", on_change=None)</code></td><td>string</td></tr>
+                    <tr><td><code>add_slider(id, label, value=0.0, min_value=0.0, max_value=1.0, divisions=None, on_change=None)</code></td><td>float</td></tr>
+                    <tr><td><code>add_directory(id, label, value="", on_change=None)</code></td><td>folder path (with a folder picker on desktop)</td></tr>
+                </tbody>
+            </table>
+            <p>These methods exist on a <code>SettingsCategory</code> and also on <code>Settings</code>, where <code>category_id</code> is the first argument:</p>
+<pre><code class="lang-python">
+settings.add_toggle("audio", "muted", "Mute", False)
+</code></pre>
+
+            <h2>Behavior</h2>
+            <ul>
+                <li><code>on_change(value)</code> runs when the user presses <strong>Apply</strong> and the value changed. It also runs on start when a saved value is loaded.</li>
+                <li><code>settings.get(id)</code> returns the current value of a field.</li>
+                <li>After <strong>Apply</strong>, values are saved and the whole UI is rebuilt.</li>
+            </ul>
+            <div class="warn"><p>Because <code>on_change</code> also runs on start, keep it safe to call before the UI is shown.</p></div>
+        </article>
+    </main>
+    <aside class="toc" id="toc"></aside>
+</div>
+<script src="js/main.js"></script>
+</body>
+</html>

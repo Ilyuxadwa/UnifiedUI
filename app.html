@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>The App class — UnifiedUI Docs</title>
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+    <link rel="stylesheet" href="css/style.css">
+    <script>document.documentElement.dataset.mode = localStorage.getItem("uui-docs-mode") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
+</head>
+<body data-page="app">
+<div class="layout">
+    <nav class="sidebar" id="sidebar"></nav>
+    <main class="content">
+        <article>
+            <h1>The App class</h1>
+            <p class="lead"><code>App</code> holds the window, the theme, the settings and the page builders. You create one per program.</p>
+
+            <h2>Configuration</h2>
+            <p>Call these before <code>app.run()</code>. All except <code>run</code> return <code>self</code>, so you can chain them.</p>
+            <table>
+                <thead><tr><th>Method</th><th>Description</th></tr></thead>
+                <tbody>
+                    <tr><td><code>run(title)</code></td><td>Starts the app. The title is shown in the top bar and is used as the prefix for saved data.</td></tr>
+                    <tr><td><code>set_ui(builder)</code></td><td>Sets the builder function for a single-page app.</td></tr>
+                    <tr><td><code>set_size(size)</code></td><td>Window size on desktop: <code>"full"</code>, <code>"full window"</code>, <code>"1/2"</code>, <code>"1/4"</code>. Default <code>"full"</code>.</td></tr>
+                    <tr><td><code>is_fixed_size(bool)</code></td><td>If <code>True</code>, the user cannot change the size in settings.</td></tr>
+                    <tr><td><code>set_orientation(o)</code></td><td><code>"landscape"</code> or <code>"portrait"</code> (mobile only).</td></tr>
+                    <tr><td><code>set_version(str)</code></td><td>Text shown in the footer (<code>v1.0.0</code>).</td></tr>
+                    <tr><td><code>set_icon(path)</code></td><td>Window icon.</td></tr>
+                    <tr><td><code>custom_settings(settings)</code></td><td>Uses your own <a href="settings.html"><code>Settings</code></a> object.</td></tr>
+                    <tr><td><code>set_next(callback)</code></td><td><code>callback(app)</code> is called after the UI is ready.</td></tr>
+                    <tr><td><code>set_async_next(callback)</code></td><td>Same, but for an <code>async</code> callback (runs as a task).</td></tr>
+                    <tr><td><code>add_saved_keys(*keys)</code></td><td>Registers storage keys that <code>delete_all()</code> should remove.</td></tr>
+                    <tr><td><code>allow_delete_saved()</code></td><td>Adds a "Danger zone" button in settings that wipes registered keys and closes the app.</td></tr>
+                </tbody>
+            </table>
+<pre><code class="lang-python">
+app = (App()
+       .set_size("1/2")
+       .is_fixed_size(True)
+       .set_version("1.0.0")
+       .set_ui(ui))
+app.run("My App")
+</code></pre>
+
+            <h2>Building the UI</h2>
+            <table>
+                <thead><tr><th>Method</th><th>Description</th></tr></thead>
+                <tbody>
+                    <tr><td><code>add_element(*controls)</code></td><td>Adds Flet controls to the body.</td></tr>
+                    <tr><td><code>alignment(type, *controls, **kwargs)</code></td><td>Wraps controls in a row or column. See <a href="layout.html#alignment">Alignment</a>.</td></tr>
+                    <tr><td><code>add_devider()</code></td><td>Adds a horizontal divider line.</td></tr>
+                    <tr><td><code>add_top_button(icon, dialog, tooltip, icon_color=None, pages=None)</code></td><td>Adds an icon button to the top bar that opens a dialog.</td></tr>
+                    <tr><td><code>open_dialog(dialog)</code></td><td>Shows a Flet dialog.</td></tr>
+                    <tr><td><code>show_logs(logger)</code></td><td>Opens a dialog with colored log entries from a <a href="logger.html"><code>Logger</code></a>.</td></tr>
+                    <tr><td><code>update()</code></td><td>Re-runs the current builder and refreshes the page.</td></tr>
+                </tbody>
+            </table>
+
+            <h3>Top bar buttons</h3>
+            <ul>
+                <li><code>dialog</code> can be a ready <code>ft.AlertDialog</code> or a function <code>f(app) -&gt; dialog</code> (built on click).</li>
+                <li><code>icon_color</code> can be a color string or a function <code>f(theme) -&gt; color</code>.</li>
+                <li><code>pages</code> limits the button to one page name or a list of names.</li>
+            </ul>
+<pre><code class="lang-python">
+import flet as ft
+
+def about(app):
+    return tools.dialog(app, title="About", content=tools.primary_text(app, "Made with UnifiedUI"))
+
+app.add_top_button(ft.Icons.INFO_OUTLINE, about, "About",
+                   icon_color=lambda theme: theme.primary, pages="home")
+</code></pre>
+
+            <h2>Multiple pages</h2>
+            <p>Use <code>add_page</code> instead of <code>set_ui</code>. The first page added is the start page.</p>
+<pre><code class="lang-python">
+app.add_page("home", home_ui)
+app.add_page("details", details_ui)
+
+# inside a builder or a callback:
+app.navigate("details")
+</code></pre>
+
+            <h2>Storage</h2>
+            <p>Values are kept with Flet <code>SharedPreferences</code> under the key <code>"&lt;title&gt;.&lt;key&gt;"</code>. All methods are <span class="badge">async</span>.</p>
+<pre><code class="lang-python">
+await app.save("score", 10)
+score = await app.load("score", default=0)
+await app.delete("score")
+</code></pre>
+            <div class="note"><p>Settings fields are saved and loaded automatically. You don't need to call <code>save</code> for them.</p></div>
+
+            <h2>Useful attributes</h2>
+            <table>
+                <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
+                <tbody>
+                    <tr><td><code>app.page</code></td><td>The Flet <code>Page</code>.</td></tr>
+                    <tr><td><code>app.theme</code></td><td>The active <a href="themes.html"><code>Theme</code></a>.</td></tr>
+                    <tr><td><code>app.settings</code></td><td>The <code>Settings</code> object.</td></tr>
+                    <tr><td><code>app.current_page</code></td><td>Name of the current page.</td></tr>
+                    <tr><td><code>app.get_scale()</code></td><td>Scale factor (window width / screen width on desktop, <code>1.0</code> elsewhere).</td></tr>
+                    <tr><td><code>app.get_work_area()</code></td><td><code>(width, height)</code> of the body area in pixels.</td></tr>
+                </tbody>
+            </table>
+        </article>
+    </main>
+    <aside class="toc" id="toc"></aside>
+</div>
+<script src="js/main.js"></script>
+</body>
+</html>

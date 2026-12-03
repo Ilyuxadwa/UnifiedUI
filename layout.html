@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Alignment &amp; sizing — UnifiedUI Docs</title>
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+    <link rel="stylesheet" href="css/style.css">
+    <script>document.documentElement.dataset.mode = localStorage.getItem("uui-docs-mode") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
+</head>
+<body data-page="layout">
+<div class="layout">
+    <nav class="sidebar" id="sidebar"></nav>
+    <main class="content">
+        <article>
+            <h1>Alignment &amp; sizing</h1>
+            <p class="lead">Lay widgets out in rows and columns, with sizes given in percent of the body so the layout fits any window.</p>
+
+            <h2>Alignment</h2>
+            <p><code>app.alignment()</code> takes a string. The first letter is the kind of container, the rest is the alignment.</p>
+            <table>
+                <thead><tr><th>Prefix</th><th>Container</th></tr></thead>
+                <tbody>
+                    <tr><td><code>r</code></td><td>Row (<code>tools.row</code>)</td></tr>
+                    <tr><td><code>c</code></td><td>Column (<code>tools.column</code>)</td></tr>
+                </tbody>
+            </table>
+            <p>Alignments: <code>start</code>, <code>center</code>, <code>end</code>, <code>space_between</code>, <code>space_around</code>, <code>space_evenly</code>.</p>
+<pre><code class="lang-python">
+app.alignment("rspace_evenly", a, b, c, expand=True)
+app.alignment("ccenter", a, b, h=50)
+</code></pre>
+            <p>Extra keyword arguments go to <code>tools.row</code> / <code>tools.column</code>: <code>w</code> and <code>h</code> in percent, plus any Flet arguments.</p>
+
+            <h2>Sizing</h2>
+            <p>Widths and heights in <code>tools</code> (<code>w</code>, <code>h</code>, <code>size</code>) are <strong>percentages of the body work area</strong>, not pixels. <code>w=50</code> means half of the body width.</p>
+            <p>Font sizes are multiplied by <code>app.get_scale()</code>, so the UI looks the same at any window size.</p>
+            <div class="note"><p>A widget with <code>w=100, h=100</code> fills the whole body. See <a href="examples.html#full-elementpy">full_element.py</a>.</p></div>
+
+            <h2>Sizing helpers</h2>
+            <p>Use these when you build raw Flet controls yourself:</p>
+            <table>
+                <thead><tr><th>Function</th><th>Returns</th></tr></thead>
+                <tbody>
+                    <tr><td><code>tools.adapt_width(app, percent)</code></td><td>pixels</td></tr>
+                    <tr><td><code>tools.adapt_height(app, percent)</code></td><td>pixels</td></tr>
+                    <tr><td><code>tools.adapt_font(app, size)</code></td><td>scaled font size</td></tr>
+                    <tr><td><code>tools.text_style(app, size, color, **kwargs)</code></td><td><code>ft.TextStyle</code> with the theme font</td></tr>
+                </tbody>
+            </table>
+<pre><code class="lang-python">
+ft.Container(
+    width=tools.adapt_width(app, 40),
+    height=tools.adapt_height(app, 20),
+    bgcolor=app.theme.button,
+    border_radius=app.theme.border_radius,
+)
+</code></pre>
+        </article>
+    </main>
+    <aside class="toc" id="toc"></aside>
+</div>
+<script src="js/main.js"></script>
+</body>
+</html>

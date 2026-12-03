@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Introduction — UnifiedUI Docs</title>
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+    <link rel="stylesheet" href="css/style.css">
+    <script>document.documentElement.dataset.mode = localStorage.getItem("uui-docs-mode") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
+</head>
+<body data-page="index">
+<div class="layout">
+    <nav class="sidebar" id="sidebar"></nav>
+    <main class="content">
+        <article>
+            <div class="hero">
+                <h1>Unified<span class="pink">U</span><span class="blue">I</span></h1>
+                <p>A small UI layer on top of Flet that gives every app the same look and structure, with switchable themes and a layout that scales with the window.</p>
+                <div class="meta">
+                    <span>Python 3.14+</span>
+                    <span>flet ≥ 1.0.4</span>
+                    <span>flet-audio</span>
+                    <span>pyperclip</span>
+                </div>
+            </div>
+
+            <p>Every UnifiedUI app has the same parts:</p>
+            <ul>
+                <li>a <strong>top bar</strong> with the title, your own buttons, and a settings gear</li>
+                <li>a scrollable <strong>body</strong> where your widgets go</li>
+                <li>a <strong>version footer</strong></li>
+                <li>a <strong>settings dialog</strong> with a theme switcher and any fields you add</li>
+                <li><strong>switchable themes</strong> that style every widget</li>
+            </ul>
+            <p>All widgets come pre-styled from the current theme and scale with the window size.</p>
+
+            <div class="cards">
+                <a class="card" href="app.html"><strong>The App class</strong><span>Configure, build, navigate and store data.</span></a>
+                <a class="card" href="tools.html"><strong>Tools</strong><span>Themed buttons, inputs, tables and dialogs.</span></a>
+                <a class="card" href="settings.html"><strong>Settings</strong><span>Add your own fields to the settings dialog.</span></a>
+                <a class="card" href="themes.html"><strong>Themes</strong><span>Preview the built-in themes or add your own.</span></a>
+            </div>
+
+            <h2>Installation</h2>
+            <p>From the root of the UnifiedUI repository:</p>
+<pre><code class="lang-bash">
+pip install -r requirements.txt
+pip install .
+</code></pre>
+
+            <h2>Quick start</h2>
+<pre data-title="main.py"><code class="lang-python">
+from unified_ui import App, tools
+
+
+def ui(app):
+    app.add_element(app.alignment("rcenter",
+        tools.primary_text(app, "Hello!", font_size=32),
+        tools.main_button(app, "Click me", w=15, h=8, on_click=lambda: print("clicked")),
+    ))
+
+
+app = App()
+app.set_size("1/2")
+app.set_version("1.0.0")
+app.set_ui(ui)
+app.run("My App")
+</code></pre>
+
+            <h2>How it works</h2>
+            <p><code>ui(app)</code> is a <strong>builder function</strong>. It runs every time the UI is built or rebuilt:</p>
+            <ul>
+                <li>when the app starts</li>
+                <li>after settings are applied</li>
+                <li>on <code>app.update()</code> and <code>app.navigate()</code></li>
+            </ul>
+            <div class="note"><p>Put all element creation inside the builder. Controls created outside it are not rebuilt when the theme or window size changes.</p></div>
+        </article>
+    </main>
+    <aside class="toc" id="toc"></aside>
+</div>
+<script src="js/main.js"></script>
+</body>
+</html>

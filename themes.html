@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Themes — UnifiedUI Docs</title>
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+    <link rel="stylesheet" href="css/style.css">
+    <script>document.documentElement.dataset.mode = localStorage.getItem("uui-docs-mode") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
+</head>
+<body data-page="themes">
+<div class="layout">
+    <nav class="sidebar" id="sidebar"></nav>
+    <main class="content">
+        <article>
+            <h1>Themes</h1>
+            <p class="lead">A theme is a JSON file of colors, a font and a few shape values. The user picks one in settings, and every widget follows it.</p>
+
+            <h2>Built-in themes</h2>
+            <p>Pick a theme to see a mock app styled with it. Click a color to copy its hex value.</p>
+            <div class="theme-tabs" id="theme-tabs"></div>
+            <div class="preview" id="theme-preview"></div>
+            <p>Colors from <code id="theme-file"></code>:</p>
+            <div class="swatches" id="theme-swatches"></div>
+
+            <p>To switch themes in code:</p>
+<pre><code class="lang-python">
+from unified_ui import get_theme, available_themes
+
+available_themes()        # ["Dark", "Deep Ocean", ...]
+app.change_theme("Dark")
+</code></pre>
+
+            <h2>Theme attributes</h2>
+            <p>Use these through <code>app.theme</code> when you style your own controls:</p>
+            <table>
+                <thead><tr><th>Group</th><th>Attributes</th></tr></thead>
+                <tbody>
+                    <tr><td>Surfaces</td><td><code>background</code>, <code>additional_color</code>, <code>entry</code>, <code>shadow</code>, <code>outline</code></td></tr>
+                    <tr><td>Buttons</td><td><code>button</code>, <code>button_additional</code>, <code>ok_button</code>, <code>cancel_button</code></td></tr>
+                    <tr><td>Text</td><td><code>primary</code>, <code>secondary</code>, <code>font_family</code></td></tr>
+                    <tr><td>Log colors</td><td><code>info_color</code>, <code>warning_color</code>, <code>error_color</code>, <code>fail_color</code>, <code>success_color</code></td></tr>
+                    <tr><td>Other</td><td><code>outline_width</code>, <code>border_radius</code>, <code>elevation</code>, <code>name</code></td></tr>
+                </tbody>
+            </table>
+
+            <h2>Adding a theme</h2>
+            <p>Add a JSON file to <code>unified_ui/themes/</code>. It is picked up automatically.</p>
+<pre data-title="unified_ui/themes/my_theme.json"><code class="lang-json">
+{
+    "name": "My Theme",
+    "colors": {
+        "background": "#2e2e2e",
+        "additional_color": "#404040",
+        "button": "#525252",
+        "button_additional": "#a8a8a8",
+        "entry": "#4a4a4a",
+        "ok_button": "#1ebd2b",
+        "cancel_button": "#d42a2a",
+        "primary": "#ffffff",
+        "secondary": "#808080",
+        "shadow": "#ffffff",
+        "outline": "#404040",
+        "error": "#be2020",
+        "warning": "#c6a41e",
+        "info": "#b2b2b2",
+        "fail": "#b50000",
+        "success": "#009500"
+    },
+    "font": { "family": "Arial" },
+    "others": { "outline_width": 0, "border_radius": 10, "elevation": 0 }
+}
+</code></pre>
+            <div class="note"><p>Missing colors default to white. If a requested theme is not found, the first available one is used.</p></div>
+        </article>
+    </main>
+    <aside class="toc" id="toc"></aside>
+</div>
+<script src="js/main.js"></script>
+<script src="js/themes.js"></script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tools — UnifiedUI Docs</title>
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+    <link rel="stylesheet" href="css/style.css">
+    <script>document.documentElement.dataset.mode = localStorage.getItem("uui-docs-mode") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
+</head>
+<body data-page="tools">
+<div class="layout">
+    <nav class="sidebar" id="sidebar"></nav>
+    <main class="content">
+        <article>
+            <h1>Tools (themed widgets)</h1>
+            <p class="lead"><code>unified_ui.tools</code> has ready-styled widgets that follow the current theme.</p>
+            <div class="note"><p>Every function takes <code>app</code> first and passes extra <code>**kwargs</code> to the underlying Flet control. Sizes (<code>w</code>, <code>h</code>, <code>size</code>) are <a href="layout.html#sizing">percentages</a>.</p></div>
+<pre><code class="lang-python">
+from unified_ui import tools
+</code></pre>
+
+            <h2>Text</h2>
+            <table>
+                <thead><tr><th>Function</th><th>Description</th></tr></thead>
+                <tbody>
+                    <tr><td><code>primary_text(app, value, font_size=16, bold=False)</code></td><td>Main text color.</td></tr>
+                    <tr><td><code>secondary_text(app, value, font_size=16, bold=False)</code></td><td>Muted text color.</td></tr>
+                </tbody>
+            </table>
+
+            <h2>Buttons</h2>
+            <p>All take <code>(app, text, w=None, h=None, font_size=16, icon=None, on_click=None)</code>.</p>
+            <table>
+                <thead><tr><th>Function</th><th>Background</th><th>Text</th></tr></thead>
+                <tbody>
+                    <tr><td><code>main_button</code></td><td><code>button</code></td><td><code>primary</code></td></tr>
+                    <tr><td><code>additional_button</code></td><td><code>button_additional</code></td><td><code>secondary</code></td></tr>
+                    <tr><td><code>ok_button</code></td><td><code>ok_button</code> (green-ish)</td><td><code>background</code></td></tr>
+                    <tr><td><code>cancel_button</code></td><td><code>cancel_button</code> (red-ish)</td><td><code>background</code></td></tr>
+                </tbody>
+            </table>
+<pre><code class="lang-python">
+tools.main_button(app, "Save", w=14, h=8, icon=ft.Icons.SAVE, on_click=lambda: save())
+tools.cancel_button(app, "Cancel", w=12, h=6)
+</code></pre>
+
+            <h2>Inputs</h2>
+            <table>
+                <thead><tr><th>Function</th><th>Description</th></tr></thead>
+                <tbody>
+                    <tr><td><code>entry(app, label=None, w, h, font_size)</code></td><td>Text field.</td></tr>
+                    <tr><td><code>dropdown(app, options, label=None, w, h, font_size)</code></td><td>Options can be strings or <code>doption(...)</code>.</td></tr>
+                    <tr><td><code>doption(app, text, key=None, font_size)</code></td><td>Single dropdown option.</td></tr>
+                    <tr><td><code>slider(app, w=None)</code></td><td>Slider.</td></tr>
+                    <tr><td><code>checkbox(app, label=None, w, font_size)</code></td><td>Checkbox.</td></tr>
+                    <tr><td><code>switch(app, label=None, w, font_size)</code></td><td>Toggle switch.</td></tr>
+                    <tr><td><code>radio(app, label, value, w, font_size)</code></td><td>Radio button.</td></tr>
+                    <tr><td><code>radio_group(app, *radios)</code></td><td>Groups radio buttons in a column.</td></tr>
+                </tbody>
+            </table>
+<pre><code class="lang-python">
+tools.entry(app, "Name", w=32, h=16, hint_text="Your name")
+tools.dropdown(app, ["Small", "Medium", "Large"], label="Size", w=16, h=16)
+tools.radio_group(app,
+    tools.radio(app, "Yes", "yes"),
+    tools.radio(app, "No", "no"),
+)
+</code></pre>
+
+            <h2>Progress</h2>
+            <table>
+                <thead><tr><th>Function</th><th>Description</th></tr></thead>
+                <tbody>
+                    <tr><td><code>progress_bar(app, w=None, h=None)</code></td><td>Linear progress. Pass <code>value=0..1</code>, or leave it out for indeterminate.</td></tr>
+                    <tr><td><code>progress_ring(app, size=None)</code></td><td>Circular progress.</td></tr>
+                </tbody>
+            </table>
+
+            <h2>Layout and dialogs</h2>
+            <table>
+                <thead><tr><th>Function</th><th>Description</th></tr></thead>
+                <tbody>
+                    <tr><td><code>row(app, *controls, align="center", w, h)</code></td><td>Themed <code>ft.Row</code>.</td></tr>
+                    <tr><td><code>column(app, *controls, align="start", w, h)</code></td><td>Themed <code>ft.Column</code>.</td></tr>
+                    <tr><td><code>dialog(app, title=None, content=None, actions=None, w, h, font_size)</code></td><td>Themed <code>ft.AlertDialog</code>. Show it with <code>app.open_dialog(...)</code>.</td></tr>
+                </tbody>
+            </table>
+<pre><code class="lang-python">
+confirm = tools.dialog(app,
+    title="Delete item?",
+    content=tools.secondary_text(app, "This cannot be undone."),
+    actions=[tools.ok_button(app, "Delete"), tools.cancel_button(app, "Cancel")],
+)
+app.open_dialog(confirm)
+</code></pre>
+
+            <h2>Table</h2>
+            <p>A builder for themed data tables with striped rows.</p>
+<pre><code class="lang-python">
+table = (tools.Table(app, font_size=12)
+         .cols("Name", "Score")
+         .add_row("Alice", 10)
+         .add_row("Bob", 7)
+         .size(w=80, h=50)
+         .row_height(6))
+
+app.add_element(table.build())
+
+# later
+table.clear().add_row("Carol", 12).update()
+</code></pre>
+            <table>
+                <thead><tr><th>Method</th><th>Description</th></tr></thead>
+                <tbody>
+                    <tr><td><code>cols(*labels)</code></td><td>Adds columns.</td></tr>
+                    <tr><td><code>add_row(*values, color=None)</code></td><td>Adds a row (alternating colors by default).</td></tr>
+                    <tr><td><code>size(w=None, h=None)</code></td><td>Table size in percent. With <code>h</code> set, the table scrolls.</td></tr>
+                    <tr><td><code>heading_height(percent)</code> / <code>row_height(percent)</code></td><td>Row heights in percent.</td></tr>
+                    <tr><td><code>build(**kwargs)</code></td><td>Returns the control to add to the page.</td></tr>
+                    <tr><td><code>clear()</code> / <code>update()</code></td><td>Remove rows / push new rows to the screen.</td></tr>
+                </tbody>
+            </table>
+        </article>
+    </main>
+    <aside class="toc" id="toc"></aside>
+</div>
+<script src="js/main.js"></script>
+</body>
+</html>
