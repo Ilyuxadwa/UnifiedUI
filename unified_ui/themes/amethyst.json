@@ -1,0 +1,33 @@
+{
+    "name": "Amethyst",
+    "colors": {
+        "background": "#170b22",
+        "background_2": "#341a4b",
+        "additional_color": "#24142f",
+        "button": "#5b3a7e",
+        "button_additional": "#2e1b3d",
+        "entry": "#1e1029",
+        "ok_button": "#c9a2f0",
+        "cancel_button": "#ff6b7f",
+        "primary": "#f6eeff",
+        "secondary": "#ae97c6",
+        "accent": "#b98be0",
+        "shadow": "#000000",
+        "outline": "#3a2550",
+        "error": "#ff6b6b",
+        "warning": "#ffd166",
+        "info": "#ae97c6",
+        "fail": "#ff4d4d",
+        "success": "#6cf08a"
+    },
+    "font": {
+        "family": "Outfit",
+        "mono": "JetBrains Mono"
+    },
+    "others": {
+        "outline_width": 1,
+        "border_radius": 16,
+        "elevation": 0,
+        "dark": true
+    }
+}

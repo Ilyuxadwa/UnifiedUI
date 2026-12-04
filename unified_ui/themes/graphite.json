@@ -1,0 +1,33 @@
+{
+    "name": "Graphite",
+    "colors": {
+        "background": "#0e0f11",
+        "background_2": "#2a2d33",
+        "additional_color": "#1a1c20",
+        "button": "#30343b",
+        "button_additional": "#212429",
+        "entry": "#16181b",
+        "ok_button": "#7fe3ff",
+        "cancel_button": "#ff6b6b",
+        "primary": "#f4f6f8",
+        "secondary": "#9298a2",
+        "accent": "#7fe3ff",
+        "shadow": "#000000",
+        "outline": "#2c3036",
+        "error": "#ff6b6b",
+        "warning": "#ffd166",
+        "info": "#9298a2",
+        "fail": "#ff4d4d",
+        "success": "#6cf08a"
+    },
+    "font": {
+        "family": "Outfit",
+        "mono": "JetBrains Mono"
+    },
+    "others": {
+        "outline_width": 1,
+        "border_radius": 16,
+        "elevation": 0,
+        "dark": true
+    }
+}

@@ -1,0 +1,33 @@
+{
+    "name": "Midnight",
+    "colors": {
+        "background": "#0b141e",
+        "background_2": "#1a2a40",
+        "additional_color": "#142030",
+        "button": "#2a3b55",
+        "button_additional": "#1b2838",
+        "entry": "#111b27",
+        "ok_button": "#4db5ea",
+        "cancel_button": "#f0336e",
+        "primary": "#eaf2fb",
+        "secondary": "#8fa3ba",
+        "accent": "#f0336e",
+        "shadow": "#000000",
+        "outline": "#263548",
+        "error": "#ff6b6b",
+        "warning": "#ffd166",
+        "info": "#8fa3ba",
+        "fail": "#ff4d4d",
+        "success": "#6cf08a"
+    },
+    "font": {
+        "family": "Outfit",
+        "mono": "JetBrains Mono"
+    },
+    "others": {
+        "outline_width": 1,
+        "border_radius": 16,
+        "elevation": 0,
+        "dark": true
+    }
+}
