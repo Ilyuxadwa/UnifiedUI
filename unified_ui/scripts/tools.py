@@ -296,7 +296,7 @@ def entry(app, label=None, w=None, h=None, font_size=DEFAULT_FONT_SIZE, **kwargs
 
 
 def doption(app, text, key=None, font_size=DEFAULT_FONT_SIZE):
-    return ft.DropdownOption(key=key or text, content=primary_text(app, text, font_size))
+    return ft.DropdownOption(key=key or text, text=text, content=primary_text(app, text, font_size))
 
 
 def dropdown(app, options, label=None, w=None, h=None, font_size=DEFAULT_FONT_SIZE, **kwargs):

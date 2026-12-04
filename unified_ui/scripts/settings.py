@@ -19,6 +19,16 @@ class SettingsField:
     min_value: float = 0.0
     max_value: float = 1.0
     divisions: int | None = None
+    option_labels: dict[str, str] = field(default_factory=dict)    # option -> text shown in the dropdown
+    default: Any = None     # the value given in code, restored when all stored information is deleted
+
+    def __post_init__(self):
+        self.default = self.value
+
+    def reset(self):
+        self.value = self.default
+        if self.on_change:
+            self.on_change(self.default)
 
 
 
@@ -28,8 +38,9 @@ class SettingsCategory:
     label: str
     fields: list[SettingsField] = field(default_factory=list)
 
-    def add_dropdown(self, id, label, value, options, on_change=None):
-        self.fields.append(SettingsField(id, label, "dropdown", value, options, on_change))
+    def add_dropdown(self, id, label, value, options, on_change=None, labels=None):
+        # labels maps an option to the text shown for it, e.g. {"1/2": "50%"}
+        self.fields.append(SettingsField(id, label, "dropdown", value, options, on_change, option_labels=labels or {}))
         return self
 
     def add_toggle(self, id, label, value, on_change=None):
@@ -89,8 +100,8 @@ class Settings:
 
     def add_dropdown(self, category_id: str, id: str, label: str,
                      value: str, options: list[str],
-                     on_change: Callable[[str], None] = None):
-        self.category(category_id).add_dropdown(id, label, value, options, on_change)
+                     on_change: Callable[[str], None] = None, labels: dict[str, str] | None = None):
+        self.category(category_id).add_dropdown(id, label, value, options, on_change, labels)
         return self
 
     def add_toggle(self, category_id: str, id: str, label: str,
@@ -164,7 +175,8 @@ class Settings:
     def build_category(self, f: SettingsField, app, refs: dict):
         s = app.get_scale()
         if f.type == "dropdown":
-            ctrl = tools.dropdown(app, f.options,
+            options = [tools.doption(app, f.option_labels.get(o, o), key=o, font_size=18) for o in f.options]
+            ctrl = tools.dropdown(app, options,
                 label=f.label,
                 value=f.value,
                 font_size=18

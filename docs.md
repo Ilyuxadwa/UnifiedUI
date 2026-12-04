@@ -46,7 +46,7 @@ Call these before `app.run()`. All except `run` return `self`, so they can be ch
 | --- | --- |
 | `run(title)` | Starts the app. The title is shown in the top bar and is used as the prefix for saved data. |
 | `set_ui(builder)` | Sets the builder function for a single-page app. |
-| `set_size(size)` | Window size on desktop: `"full"`, `"full window"`, `"1/2"`, `"1/4"`. Default `"full"`. |
+| `set_size(size)` | Window size on desktop: `"full"`, `"full window"`, `"1/2"`, `"1/4"`. Default `"full"`. Settings show them as "100% Full Screen", "100% Windowed", "50%" and "25%". |
 | `is_fixed_size(bool)` | If `True`, the user cannot change the size in settings. |
 | `set_orientation(o)` | `"landscape"` or `"portrait"` (mobile only). |
 | `set_version(str)` | Text shown in the footer (`v1.0.0`). |
@@ -57,7 +57,7 @@ Call these before `app.run()`. All except `run` return `self`, so they can be ch
 | `set_next(callback)` | `callback(app)` is called after the UI is ready. |
 | `set_async_next(callback)` | Same, but for an `async` callback (runs as a task). |
 | `add_saved_keys(*keys)` | Registers storage keys that `delete_all()` should remove. |
-| `allow_delete_saved()` | Adds a "Danger zone" button in settings that wipes registered keys and closes the app. |
+| `allow_delete_saved()` | Adds a "Danger zone" button in settings that wipes the registered keys and all settings, so the next start uses the defaults, then closes the app. |
 
 ### Building the UI
 
@@ -252,7 +252,7 @@ app.custom_settings(settings)
 
 | Method | Value |
 | --- | --- |
-| `add_dropdown(id, label, value, options, on_change=None)` | string |
+| `add_dropdown(id, label, value, options, on_change=None, labels=None)` | string; `labels` maps an option to the text shown for it, e.g. `{"1/2": "50%"}` |
 | `add_toggle(id, label, value, on_change=None)` | bool |
 | `add_text(id, label, value="", on_change=None)` | string |
 | `add_slider(id, label, value=0.0, min_value=0.0, max_value=1.0, divisions=None, on_change=None)` | float |

@@ -28,6 +28,13 @@ BODY_PADDING_X = 16
 BODY_PADDING_Y = 12
 MIN_FONT_SCALE = 0.75       # text never shrinks below 3/4 of its size, so small windows stay readable
 
+SIZE_LABELS = {      # window size -> text shown in the settings
+    "full": "100% Full Screen",
+    "full window": "100% Windowed",
+    "1/2": "50%",
+    "1/4": "25%",
+}
+
 LOG_STYLES = {      # log type -> (theme color attribute, icon)
     "INFO": ("info_color", ft.Icons.INFO_OUTLINE_ROUNDED),
     "WARNING": ("warning_color", ft.Icons.WARNING_AMBER_ROUNDED),
@@ -35,6 +42,16 @@ LOG_STYLES = {      # log type -> (theme color attribute, icon)
     "FAIL": ("fail_color", ft.Icons.CANCEL_OUTLINED),
     "SUCCESS": ("success_color", ft.Icons.CHECK_CIRCLE_OUTLINE_ROUNDED),
 }
+
+
+
+def matching_option(value, options):
+    # the option equal to value, ignoring spaces and case, or None when there is none
+    wanted = str(value).replace(" ", "").lower()
+    for option in options:
+        if str(option).replace(" ", "").lower() == wanted:
+            return option
+    return None
 
 
 
@@ -97,7 +114,8 @@ class App:
                     label="Size",
                     type="dropdown",
                     value=self.size,
-                    options=["full", "full window", "1/2", "1/4"],
+                    options=list(SIZE_LABELS),
+                    option_labels=SIZE_LABELS,
                     on_change=lambda val: self.set_size(val)
                 ))
 
@@ -453,7 +471,7 @@ class App:
             content=ft.Column(tight=True, spacing=int(18 * self.get_scale()), scroll=ft.ScrollMode.AUTO, controls=controls,
                               horizontal_alignment=ft.CrossAxisAlignment.STRETCH),
             actions=[
-                tools.additional_button(self, "Close", on_click=lambda e: self.page.pop_dialog()),
+                tools.cancel_button(self, "Close", on_click=lambda e: self.page.pop_dialog()),
                 tools.ok_button(self, "Apply", icon=ft.Icons.CHECK_ROUNDED, on_click=apply),
             ],
             w=60, h=80)
@@ -474,6 +492,8 @@ class App:
         if self.settings:
             for f in self.settings.fields:
                 val = await self.load(f.id)
+                if val is not None and f.type == "dropdown":
+                    val = matching_option(val, f.options)   # a value saved by an older version may not be an option anymore
                 if val is not None:
                     f.value = val
                     if f.on_change:
@@ -506,9 +526,21 @@ class App:
 
     async def delete_all(self):
         if self.allow_deleting:
-            for key in self.saved_keys:
+            keys = list(self.saved_keys)
+            if self.settings:
+                keys += [f.id for f in self.settings.fields]     # the settings go too, so the next start uses the defaults
+            for key in keys:
                 await ft.SharedPreferences().remove(f"{self.title}.{key}")
-            await self.page.window.close()
+            if self.settings:
+                for f in self.settings.fields:
+                    f.reset()       # the running app forgets the stored values too
+            if self.page.web:
+                # a browser tab cannot be closed by the app, so show the app again with the defaults
+                self.page.pop_dialog()
+                self.page.controls.clear()
+                await self.build(self.page)
+            else:
+                await self.page.window.close()
 
 
 
@@ -677,7 +709,7 @@ class App:
                 content=ft.Column(tight=True, spacing=int(12 * s), scroll=ft.ScrollMode.AUTO, controls=rows)),
             actions=[
                 tools.additional_button(self, "Copy", icon=ft.Icons.CONTENT_COPY_ROUNDED, on_click=lambda: logger.copy()),
-                tools.main_button(self, "Close", on_click=lambda: self.page.pop_dialog()),
+                tools.cancel_button(self, "Close", on_click=lambda: self.page.pop_dialog()),
             ],
             w=70, h=75)
         self.open_dialog(logs_window)
