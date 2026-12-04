@@ -48,7 +48,7 @@ def ui(app):
     app.add_element(app.alignment("rspace_evenly",
                         tools.entry(app, "Entry 1", w=32, h=16, font_size=18, hint_text="Text"),
                         tools.dropdown(app, ["Option 1", "Option 2", "Option 3"], label="Dropdown 1", w=16, h=16, font_size=18),
-                        tools.slider(app, w=20),
+                        tools.slider(app, w=20, h=6),
                     expand=True))
     app.add_element(app.alignment("rspace_evenly",
                         tools.radio_group(app, tools.radio(app, "Radio 1", "option1", w=10, font_size=18), tools.radio(app, "Radio 2", "option2", w=10, font_size=18)),

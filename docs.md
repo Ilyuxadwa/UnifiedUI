@@ -51,6 +51,8 @@ Call these before `app.run()`. All except `run` return `self`, so they can be ch
 | `set_orientation(o)` | `"landscape"` or `"portrait"` (mobile only). |
 | `set_version(str)` | Text shown in the footer (`v1.0.0`). |
 | `set_icon(path)` | Window icon. |
+| `set_theme(name)` | Default theme of the app (e.g. `"Midnight"`). A theme the user picked in settings still wins. Default `"Dark"`. |
+| `set_logo(path)` | Image shown before the title in the top bar. |
 | `custom_settings(settings)` | Uses your own `Settings` object (see below). |
 | `set_next(callback)` | `callback(app)` is called after the UI is ready. |
 | `set_async_next(callback)` | Same, but for an `async` callback (runs as a task). |
@@ -105,6 +107,7 @@ Settings fields are saved and loaded automatically.
 | `app.settings` | The `Settings` object. |
 | `app.current_page` | Name of the current page. |
 | `app.get_scale()` | Scale factor (window width / screen width on desktop, `1.0` elsewhere). |
+| `app.get_font_scale()` | Scale used for text: like `get_scale()`, but never below `0.75`. |
 | `app.get_work_area()` | `(width, height)` of the body area in pixels. |
 
 ---
@@ -127,7 +130,11 @@ Extra keyword args go to `tools.row` / `tools.column` (`w`, `h` in percent, plus
 
 ## Sizing
 
-Widths and heights in `tools` (`w`, `h`, `size`) are **percentages of the body work area**, not pixels. `w=50` means half of the body width. Font sizes are multiplied by `app.get_scale()`, so the UI looks the same at any window size.
+Widths and heights in `tools` (`w`, `h`, `size`) are **percentages of the body work area**, not pixels. `w=50` means half of the body width. Font sizes are multiplied by `app.get_font_scale()`, and paddings, gaps and switches by `app.get_scale()`, so the UI keeps its proportions at any window size. Text never shrinks below 75% of its size, so small windows (like `"1/4"`) stay readable.
+
+Text fields and dropdowns always have the same height: `h` percent of the work area if you pass it, otherwise a default that scales with the window. It never goes below 48 px, because Flutter cannot draw a dropdown lower than that. Sliders, switches, checkboxes and radio buttons scale with the window (down to half size), and clicking a label toggles its control. They are wrapped in a small row, but `value`, `on_change` and `update()` work as on the Flet control.
+
+Button text always stays on one line. When a button has a fixed `w` or `h`, its font shrinks just enough to fit instead of wrapping.
 
 Helpers you can use with raw Flet controls:
 
@@ -135,7 +142,8 @@ Helpers you can use with raw Flet controls:
 | --- | --- |
 | `tools.adapt_width(app, percent)` | pixels |
 | `tools.adapt_height(app, percent)` | pixels |
-| `tools.adapt_font(app, size)` | scaled font size |
+| `tools.adapt_font(app, size)` | scaled font size (at least 75%) |
+| `tools.adapt_px(app, pixels)` | scaled padding or gap in pixels |
 | `tools.text_style(app, size, color, **kwargs)` | `ft.TextStyle` with theme font |
 
 ---
@@ -148,8 +156,10 @@ Every function takes `app` first and accepts extra `**kwargs` that are passed to
 
 | Function | Description |
 | --- | --- |
-| `primary_text(app, value, font_size=16, bold=False)` | Main text color. |
-| `secondary_text(app, value, font_size=16, bold=False)` | Muted text color. |
+| `primary_text(app, value, font_size=16, bold=False, w=None, h=None)` | Main text color. |
+| `secondary_text(app, value, font_size=16, bold=False, w=None, h=None)` | Muted text color. |
+| `heading(app, value, font_size=32, w=None, h=None)` | Extra-bold title. |
+| `pill(app, text, color=None, icon=None, font_size=14, w=None, h=None)` | Small rounded tag, e.g. a status. Color defaults to the theme accent. |
 
 ### Buttons
 
@@ -162,6 +172,8 @@ All take `(app, text, w=None, h=None, font_size=16, icon=None, on_click=None)`.
 | `ok_button` | Confirm (green-ish) button. |
 | `cancel_button` | Cancel (red-ish) button. |
 
+`icon_button(app, icon, kind="additional", on_click=None, w=None, h=None, tooltip=None)` is a square icon button; `kind` is `"main"`, `"additional"`, `"ok"` or `"cancel"`, and its side is `w` percent of the width or `h` percent of the height.
+
 ### Inputs
 
 | Function | Description |
@@ -169,18 +181,18 @@ All take `(app, text, w=None, h=None, font_size=16, icon=None, on_click=None)`.
 | `entry(app, label=None, w, h, font_size)` | Text field. |
 | `dropdown(app, options, label=None, w, h, font_size)` | Options can be strings or `doption(...)`. |
 | `doption(app, text, key=None, font_size)` | Single dropdown option. |
-| `slider(app, w=None)` | Slider. |
-| `checkbox(app, label=None, w, font_size)` | Checkbox. |
-| `switch(app, label=None, w, font_size)` | Toggle switch. |
-| `radio(app, label, value, w, font_size)` | Radio button. |
-| `radio_group(app, *radios)` | Groups radio buttons in a column. |
+| `slider(app, w=None, h=None)` | Slider. `h` sets its height, and the track and thumb grow with it. |
+| `checkbox(app, label=None, w, h, font_size)` | Checkbox. `h` is the height of the box, `w` the width of the whole control with its label. |
+| `switch(app, label=None, w, h, font_size)` | Toggle switch. `w` and `h` as for `checkbox`. |
+| `radio(app, label, value, w, h, font_size)` | Radio button. `w` and `h` as for `checkbox`. |
+| `radio_group(app, *radios, w=None, h=None)` | Groups radio buttons in a column. |
 
 ### Progress
 
 | Function | Description |
 | --- | --- |
 | `progress_bar(app, w=None, h=None)` | Linear progress. Pass `value=0..1` or leave empty for indeterminate. |
-| `progress_ring(app, size=None)` | Circular progress. |
+| `progress_ring(app, size=None, w=None, h=None)` | Circular progress. `size` sets both sides as a percent of the width; `w` and `h` set them separately. |
 
 ### Layout and dialogs
 
@@ -188,11 +200,13 @@ All take `(app, text, w=None, h=None, font_size=16, icon=None, on_click=None)`.
 | --- | --- |
 | `row(app, *controls, align="center", w, h)` | Themed `ft.Row`. |
 | `column(app, *controls, align="start", w, h)` | Themed `ft.Column`. |
+| `card(app, content=None, w, h, padding=None, bgcolor=None)` | Rounded surface with a border and soft shadow. |
+| `divider(app, margin=None, w=None, h=None)` | Horizontal line; `h` is its thickness (1 px by default). |
 | `dialog(app, title=None, content=None, actions=None, w, h, font_size)` | Themed `ft.AlertDialog`. Show it with `app.open_dialog(...)`. |
 
 ### Table
 
-A builder for themed data tables with striped rows.
+A builder for themed data tables on a rounded card with striped rows. A row value can also be a ready control, e.g. a `tools.pill(...)`.
 
 ```python
 table = (tools.Table(app, font_size=12)
@@ -254,14 +268,17 @@ These methods exist on a `SettingsCategory` and also on `Settings` (with `catego
 
 ## Themes
 
-Built-in themes: **Light**, **Dark**, **Deep Ocean**, **Desert**, **Limy**. The user switches them in settings; in code:
+Built-in themes: **Dark** (default), **Light**, **Midnight**, **Emerald**, **Amethyst**, **Graphite**, **DeepOcean**, **Desert**, **Limy**. The user switches them in settings; in code:
 
 ```python
 from unified_ui import get_theme, available_themes
 
 available_themes()        # ["Dark", "Deep Ocean", ...]
-app.change_theme("Dark")
+app.set_theme("Midnight")    # default theme, call before run()
+app.change_theme("Dark")     # switch at runtime
 ```
+
+Besides the colors, the theme styles Flet's own widgets too (buttons, dialogs, menus, scrollbars, tooltips, pickers), so plain `ft` controls match the rest of the app. Text uses the bundled **Outfit** font and logs use **JetBrains Mono**.
 
 ### Theme attributes
 
@@ -269,11 +286,11 @@ Use these through `app.theme` when styling your own controls:
 
 | Group | Attributes |
 | --- | --- |
-| Surfaces | `background`, `additional_color`, `entry`, `shadow`, `outline` |
+| Surfaces | `background`, `background_2` (second gradient color), `additional_color`, `entry`, `shadow`, `outline` |
 | Buttons | `button`, `button_additional`, `ok_button`, `cancel_button` |
-| Text | `primary`, `secondary`, `font_family` |
+| Text | `primary`, `secondary`, `accent` (focus, progress, switches), `font_family`, `mono_font_family` |
 | Log colors | `info_color`, `warning_color`, `error_color`, `fail_color`, `success_color` |
-| Other | `outline_width`, `border_radius`, `elevation`, `name` |
+| Other | `outline_width`, `border_radius`, `elevation`, `dark`, `name` |
 
 ### Adding a theme
 
@@ -283,8 +300,9 @@ Add a JSON file to `unified_ui/themes/`. It is picked up automatically.
 {
     "name": "My Theme",
     "colors": {
-        "background": "#2e2e2e",
-        "additional_color": "#404040",
+        "background": "#121418",
+        "background_2": "#1d222b",
+        "additional_color": "#1b1f26",
         "button": "#525252",
         "button_additional": "#a8a8a8",
         "entry": "#4a4a4a",
@@ -292,7 +310,8 @@ Add a JSON file to `unified_ui/themes/`. It is picked up automatically.
         "cancel_button": "#d42a2a",
         "primary": "#ffffff",
         "secondary": "#808080",
-        "shadow": "#ffffff",
+        "accent": "#60a5fa",
+        "shadow": "#000000",
         "outline": "#404040",
         "error": "#be2020",
         "warning": "#c6a41e",
@@ -300,12 +319,12 @@ Add a JSON file to `unified_ui/themes/`. It is picked up automatically.
         "fail": "#b50000",
         "success": "#009500"
     },
-    "font": { "family": "Arial" },
-    "others": { "outline_width": 0, "border_radius": 10, "elevation": 0 }
+    "font": { "family": "Outfit", "mono": "JetBrains Mono" },
+    "others": { "outline_width": 1, "border_radius": 16, "elevation": 0, "dark": true }
 }
 ```
 
-Missing colors default to white. If a requested theme is not found, the first available one is used.
+Missing colors default to white; `background_2` falls back to `background` and `accent` to `ok_button`. Theme names are matched ignoring spaces and case. If a requested theme is not found, **Dark** is used.
 
 ---
 

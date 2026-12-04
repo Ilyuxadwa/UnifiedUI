@@ -1,1 +1,3 @@
 include unified_ui/themes/*.json
+include unified_ui/fonts/*.ttf
+include unified_ui/fonts/*.txt
