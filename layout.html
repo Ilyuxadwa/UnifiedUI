@@ -34,7 +34,9 @@ app.alignment("ccenter", a, b, h=50)
 
             <h2>Sizing</h2>
             <p>Widths and heights in <code>tools</code> (<code>w</code>, <code>h</code>, <code>size</code>) are <strong>percentages of the body work area</strong>, not pixels. <code>w=50</code> means half of the body width.</p>
-            <p>Font sizes are multiplied by <code>app.get_scale()</code>, so the UI looks the same at any window size.</p>
+            <p>Font sizes are multiplied by <code>app.get_font_scale()</code>, and paddings, gaps and switches by <code>app.get_scale()</code>, so the UI keeps its proportions at any window size. Text never shrinks below 75% of its size, so small windows (like <code>"1/4"</code>) stay readable.</p>
+            <p>Text fields and dropdowns always have the same height: <code>h</code> percent of the work area if you pass it, otherwise a default that scales with the window. It never goes below 48 px, because Flutter cannot draw a dropdown lower than that. Sliders, switches, checkboxes and radio buttons scale with the window (down to half size), and clicking a label toggles its control. They are wrapped in a small row, but <code>value</code>, <code>on_change</code> and <code>update()</code> work as on the Flet control.</p>
+            <p>Button text always stays on one line. When a button has a fixed <code>w</code> or <code>h</code>, its font shrinks just enough to fit instead of wrapping.</p>
             <div class="note"><p>A widget with <code>w=100, h=100</code> fills the whole body. See <a href="examples.html#full-elementpy">full_element.py</a>.</p></div>
 
             <h2>Sizing helpers</h2>
@@ -44,7 +46,8 @@ app.alignment("ccenter", a, b, h=50)
                 <tbody>
                     <tr><td><code>tools.adapt_width(app, percent)</code></td><td>pixels</td></tr>
                     <tr><td><code>tools.adapt_height(app, percent)</code></td><td>pixels</td></tr>
-                    <tr><td><code>tools.adapt_font(app, size)</code></td><td>scaled font size</td></tr>
+                    <tr><td><code>tools.adapt_font(app, size)</code></td><td>scaled font size (at least 75%)</td></tr>
+                    <tr><td><code>tools.adapt_px(app, pixels)</code></td><td>scaled padding or gap in pixels</td></tr>
                     <tr><td><code>tools.text_style(app, size, color, **kwargs)</code></td><td><code>ft.TextStyle</code> with the theme font</td></tr>
                 </tbody>
             </table>

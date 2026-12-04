@@ -27,20 +27,22 @@
 <pre><code class="lang-python">
 from unified_ui import get_theme, available_themes
 
-available_themes()        # ["Dark", "Deep Ocean", ...]
-app.change_theme("Dark")
+available_themes()           # ["Amethyst", "Dark", "DeepOcean", ...]
+app.set_theme("Midnight")    # default theme, call before run()
+app.change_theme("Dark")     # switch at runtime
 </code></pre>
+            <p>The theme also styles Flet's own widgets (buttons, dialogs, menus, scrollbars, tooltips and pickers), so plain <code>ft</code> controls match the rest of the app. Text uses the bundled <b>Outfit</b> font and logs use <b>JetBrains Mono</b>, so no internet is needed.</p>
 
             <h2>Theme attributes</h2>
             <p>Use these through <code>app.theme</code> when you style your own controls:</p>
             <table>
                 <thead><tr><th>Group</th><th>Attributes</th></tr></thead>
                 <tbody>
-                    <tr><td>Surfaces</td><td><code>background</code>, <code>additional_color</code>, <code>entry</code>, <code>shadow</code>, <code>outline</code></td></tr>
+                    <tr><td>Surfaces</td><td><code>background</code>, <code>background_2</code> (second gradient color), <code>additional_color</code>, <code>entry</code>, <code>shadow</code>, <code>outline</code></td></tr>
                     <tr><td>Buttons</td><td><code>button</code>, <code>button_additional</code>, <code>ok_button</code>, <code>cancel_button</code></td></tr>
-                    <tr><td>Text</td><td><code>primary</code>, <code>secondary</code>, <code>font_family</code></td></tr>
+                    <tr><td>Text</td><td><code>primary</code>, <code>secondary</code>, <code>accent</code> (focus, progress, switches), <code>font_family</code>, <code>mono_font_family</code></td></tr>
                     <tr><td>Log colors</td><td><code>info_color</code>, <code>warning_color</code>, <code>error_color</code>, <code>fail_color</code>, <code>success_color</code></td></tr>
-                    <tr><td>Other</td><td><code>outline_width</code>, <code>border_radius</code>, <code>elevation</code>, <code>name</code></td></tr>
+                    <tr><td>Other</td><td><code>outline_width</code>, <code>border_radius</code>, <code>elevation</code>, <code>dark</code>, <code>name</code></td></tr>
                 </tbody>
             </table>
 
@@ -50,8 +52,9 @@ app.change_theme("Dark")
 {
     "name": "My Theme",
     "colors": {
-        "background": "#2e2e2e",
-        "additional_color": "#404040",
+        "background": "#121418",
+        "background_2": "#1d222b",
+        "additional_color": "#1b1f26",
         "button": "#525252",
         "button_additional": "#a8a8a8",
         "entry": "#4a4a4a",
@@ -59,7 +62,8 @@ app.change_theme("Dark")
         "cancel_button": "#d42a2a",
         "primary": "#ffffff",
         "secondary": "#808080",
-        "shadow": "#ffffff",
+        "accent": "#60a5fa",
+        "shadow": "#000000",
         "outline": "#404040",
         "error": "#be2020",
         "warning": "#c6a41e",
@@ -67,11 +71,11 @@ app.change_theme("Dark")
         "fail": "#b50000",
         "success": "#009500"
     },
-    "font": { "family": "Arial" },
-    "others": { "outline_width": 0, "border_radius": 10, "elevation": 0 }
+    "font": { "family": "Outfit", "mono": "JetBrains Mono" },
+    "others": { "outline_width": 1, "border_radius": 16, "elevation": 0, "dark": true }
 }
 </code></pre>
-            <div class="note"><p>Missing colors default to white. If a requested theme is not found, the first available one is used.</p></div>
+            <div class="note"><p>Missing colors default to white; <code>background_2</code> falls back to <code>background</code> and <code>accent</code> to <code>ok_button</code>. Theme names are matched ignoring spaces and case. If a requested theme is not found, <b>Dark</b> is used.</p></div>
         </article>
     </main>
     <aside class="toc" id="toc"></aside>

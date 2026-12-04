@@ -31,7 +31,7 @@ app.custom_settings(settings)
             <table>
                 <thead><tr><th>Method</th><th>Value</th></tr></thead>
                 <tbody>
-                    <tr><td><code>add_dropdown(id, label, value, options, on_change=None)</code></td><td>string</td></tr>
+                    <tr><td><code>add_dropdown(id, label, value, options, on_change=None, labels=None)</code></td><td>string; <code>labels</code> maps an option to the text shown for it, e.g. <code>{"1/2": "50%"}</code></td></tr>
                     <tr><td><code>add_toggle(id, label, value, on_change=None)</code></td><td>bool</td></tr>
                     <tr><td><code>add_text(id, label, value="", on_change=None)</code></td><td>string</td></tr>
                     <tr><td><code>add_slider(id, label, value=0.0, min_value=0.0, max_value=1.0, divisions=None, on_change=None)</code></td><td>float</td></tr>

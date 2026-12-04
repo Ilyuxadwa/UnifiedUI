@@ -23,20 +23,24 @@
                 <tbody>
                     <tr><td><code>run(title)</code></td><td>Starts the app. The title is shown in the top bar and is used as the prefix for saved data.</td></tr>
                     <tr><td><code>set_ui(builder)</code></td><td>Sets the builder function for a single-page app.</td></tr>
-                    <tr><td><code>set_size(size)</code></td><td>Window size on desktop: <code>"full"</code>, <code>"full window"</code>, <code>"1/2"</code>, <code>"1/4"</code>. Default <code>"full"</code>.</td></tr>
+                    <tr><td><code>set_size(size)</code></td><td>Window size on desktop: <code>"full"</code>, <code>"full window"</code>, <code>"1/2"</code>, <code>"1/4"</code>. Default <code>"full"</code>. Settings show them as "100% Full Screen", "100% Windowed", "50%" and "25%".</td></tr>
                     <tr><td><code>is_fixed_size(bool)</code></td><td>If <code>True</code>, the user cannot change the size in settings.</td></tr>
                     <tr><td><code>set_orientation(o)</code></td><td><code>"landscape"</code> or <code>"portrait"</code> (mobile only).</td></tr>
                     <tr><td><code>set_version(str)</code></td><td>Text shown in the footer (<code>v1.0.0</code>).</td></tr>
                     <tr><td><code>set_icon(path)</code></td><td>Window icon.</td></tr>
+                    <tr><td><code>set_theme(name)</code></td><td>Default <a href="themes.html">theme</a> of the app, e.g. <code>"Midnight"</code>. A theme the user picked in settings still wins. Default <code>"Dark"</code>.</td></tr>
+                    <tr><td><code>set_logo(path)</code></td><td>Image shown before the title in the top bar.</td></tr>
                     <tr><td><code>custom_settings(settings)</code></td><td>Uses your own <a href="settings.html"><code>Settings</code></a> object.</td></tr>
                     <tr><td><code>set_next(callback)</code></td><td><code>callback(app)</code> is called after the UI is ready.</td></tr>
                     <tr><td><code>set_async_next(callback)</code></td><td>Same, but for an <code>async</code> callback (runs as a task).</td></tr>
                     <tr><td><code>add_saved_keys(*keys)</code></td><td>Registers storage keys that <code>delete_all()</code> should remove.</td></tr>
-                    <tr><td><code>allow_delete_saved()</code></td><td>Adds a "Danger zone" button in settings that wipes registered keys and closes the app.</td></tr>
+                    <tr><td><code>allow_delete_saved()</code></td><td>Adds a "Danger zone" button in settings that wipes the registered keys and all settings, so the next start uses the defaults, then closes the app.</td></tr>
                 </tbody>
             </table>
 <pre><code class="lang-python">
 app = (App()
+       .set_theme("Midnight")
+       .set_logo("assets/icon.png")
        .set_size("1/2")
        .is_fixed_size(True)
        .set_version("1.0.0")
@@ -102,6 +106,7 @@ await app.delete("score")
                     <tr><td><code>app.settings</code></td><td>The <code>Settings</code> object.</td></tr>
                     <tr><td><code>app.current_page</code></td><td>Name of the current page.</td></tr>
                     <tr><td><code>app.get_scale()</code></td><td>Scale factor (window width / screen width on desktop, <code>1.0</code> elsewhere).</td></tr>
+                    <tr><td><code>app.get_font_scale()</code></td><td>Scale used for text: like <code>get_scale()</code>, but never below <code>0.75</code>.</td></tr>
                     <tr><td><code>app.get_work_area()</code></td><td><code>(width, height)</code> of the body area in pixels.</td></tr>
                 </tbody>
             </table>

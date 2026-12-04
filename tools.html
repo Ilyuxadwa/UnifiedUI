@@ -24,8 +24,10 @@ from unified_ui import tools
             <table>
                 <thead><tr><th>Function</th><th>Description</th></tr></thead>
                 <tbody>
-                    <tr><td><code>primary_text(app, value, font_size=16, bold=False)</code></td><td>Main text color.</td></tr>
-                    <tr><td><code>secondary_text(app, value, font_size=16, bold=False)</code></td><td>Muted text color.</td></tr>
+                    <tr><td><code>primary_text(app, value, font_size=16, bold=False, w=None, h=None)</code></td><td>Main text color.</td></tr>
+                    <tr><td><code>secondary_text(app, value, font_size=16, bold=False, w=None, h=None)</code></td><td>Muted text color.</td></tr>
+                    <tr><td><code>heading(app, value, font_size=32, w=None, h=None)</code></td><td>Extra-bold title.</td></tr>
+                    <tr><td><code>pill(app, text, color=None, icon=None, font_size=14, w=None, h=None)</code></td><td>Small rounded tag, e.g. a status. The color defaults to the theme <code>accent</code>.</td></tr>
                 </tbody>
             </table>
 
@@ -44,6 +46,10 @@ from unified_ui import tools
 tools.main_button(app, "Save", w=14, h=8, icon=ft.Icons.SAVE, on_click=lambda: save())
 tools.cancel_button(app, "Cancel", w=12, h=6)
 </code></pre>
+            <p>Buttons are pill-shaped. For a square icon button use <code>icon_button(app, icon, kind="additional", on_click=None, w=None, h=None, tooltip=None)</code>: <code>kind</code> is <code>"main"</code>, <code>"additional"</code>, <code>"ok"</code> or <code>"cancel"</code>, and its side is <code>w</code> percent of the width or <code>h</code> percent of the height.</p>
+<pre><code class="lang-python">
+tools.icon_button(app, ft.Icons.ADD_ROUNDED, "ok", on_click=lambda: add(), h=10)
+</code></pre>
 
             <h2>Inputs</h2>
             <table>
@@ -52,11 +58,11 @@ tools.cancel_button(app, "Cancel", w=12, h=6)
                     <tr><td><code>entry(app, label=None, w, h, font_size)</code></td><td>Text field.</td></tr>
                     <tr><td><code>dropdown(app, options, label=None, w, h, font_size)</code></td><td>Options can be strings or <code>doption(...)</code>.</td></tr>
                     <tr><td><code>doption(app, text, key=None, font_size)</code></td><td>Single dropdown option.</td></tr>
-                    <tr><td><code>slider(app, w=None)</code></td><td>Slider.</td></tr>
-                    <tr><td><code>checkbox(app, label=None, w, font_size)</code></td><td>Checkbox.</td></tr>
-                    <tr><td><code>switch(app, label=None, w, font_size)</code></td><td>Toggle switch.</td></tr>
-                    <tr><td><code>radio(app, label, value, w, font_size)</code></td><td>Radio button.</td></tr>
-                    <tr><td><code>radio_group(app, *radios)</code></td><td>Groups radio buttons in a column.</td></tr>
+                    <tr><td><code>slider(app, w=None, h=None)</code></td><td>Slider. <code>h</code> sets its height, and the track and thumb grow with it.</td></tr>
+                    <tr><td><code>checkbox(app, label=None, w, h, font_size)</code></td><td>Checkbox. <code>h</code> is the height of the box, <code>w</code> the width of the whole control with its label.</td></tr>
+                    <tr><td><code>switch(app, label=None, w, h, font_size)</code></td><td>Toggle switch. <code>w</code> and <code>h</code> as for <code>checkbox</code>.</td></tr>
+                    <tr><td><code>radio(app, label, value, w, h, font_size)</code></td><td>Radio button. <code>w</code> and <code>h</code> as for <code>checkbox</code>.</td></tr>
+                    <tr><td><code>radio_group(app, *radios, w=None, h=None)</code></td><td>Groups radio buttons in a column.</td></tr>
                 </tbody>
             </table>
 <pre><code class="lang-python">
@@ -73,7 +79,7 @@ tools.radio_group(app,
                 <thead><tr><th>Function</th><th>Description</th></tr></thead>
                 <tbody>
                     <tr><td><code>progress_bar(app, w=None, h=None)</code></td><td>Linear progress. Pass <code>value=0..1</code>, or leave it out for indeterminate.</td></tr>
-                    <tr><td><code>progress_ring(app, size=None)</code></td><td>Circular progress.</td></tr>
+                    <tr><td><code>progress_ring(app, size=None, w=None, h=None)</code></td><td>Circular progress. <code>size</code> sets both sides as a percent of the width; <code>w</code> and <code>h</code> set them separately.</td></tr>
                 </tbody>
             </table>
 
@@ -83,6 +89,8 @@ tools.radio_group(app,
                 <tbody>
                     <tr><td><code>row(app, *controls, align="center", w, h)</code></td><td>Themed <code>ft.Row</code>.</td></tr>
                     <tr><td><code>column(app, *controls, align="start", w, h)</code></td><td>Themed <code>ft.Column</code>.</td></tr>
+                    <tr><td><code>card(app, content=None, w, h, padding=None, bgcolor=None)</code></td><td>Rounded surface with a border and a soft shadow.</td></tr>
+                    <tr><td><code>divider(app, margin=None, w=None, h=None)</code></td><td>Horizontal line; <code>h</code> is its thickness (1 px by default).</td></tr>
                     <tr><td><code>dialog(app, title=None, content=None, actions=None, w, h, font_size)</code></td><td>Themed <code>ft.AlertDialog</code>. Show it with <code>app.open_dialog(...)</code>.</td></tr>
                 </tbody>
             </table>
@@ -96,12 +104,12 @@ app.open_dialog(confirm)
 </code></pre>
 
             <h2>Table</h2>
-            <p>A builder for themed data tables with striped rows.</p>
+            <p>A builder for themed data tables on a rounded card with striped rows. A row value can also be a ready control, such as a <code>tools.pill(...)</code>.</p>
 <pre><code class="lang-python">
 table = (tools.Table(app, font_size=12)
          .cols("Name", "Score")
          .add_row("Alice", 10)
-         .add_row("Bob", 7)
+         .add_row("Bob", tools.pill(app, "new", app.theme.success_color))
          .size(w=80, h=50)
          .row_height(6))
 
