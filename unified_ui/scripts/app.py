@@ -1,12 +1,12 @@
 import asyncio
+import os
 from typing import Any
 
 import flet as ft
 
-from .theme import get_theme, available_themes, Theme
+from .theme import get_theme, available_themes, bundled_fonts, Theme
 from .logger import Logger
 from .settings import Settings, SettingsField
-from .settings import Settings
 from . import utils
 from . import tools
 
@@ -18,14 +18,23 @@ MOBILE_PLATFORMS  = {ft.PagePlatform.ANDROID, ft.PagePlatform.IOS}
 LANDSCAPE = [ft.DeviceOrientation.LANDSCAPE_LEFT, ft.DeviceOrientation.LANDSCAPE_RIGHT]
 PORTRAIT  = [ft.DeviceOrientation.PORTRAIT_UP,    ft.DeviceOrientation.PORTRAIT_DOWN]
 
-TOP_BAR_PADDING = 16
-TOP_BAR_ICON_SIZE = 36
-ICON_BUTTON_PADDING = 8
-DIVIDER_HEIGHT = 5
-DIVIDER_MARGIN = 20
-FOOTER_HEIGHT = 48
+TOP_BAR_PADDING = 20
+TOP_BAR_ICON_SIZE = 56
+TOP_BAR_TITLE_SIZE = 36
+DIVIDER_HEIGHT = 1
+DIVIDER_MARGIN = 12
+FOOTER_HEIGHT = 40
 BODY_PADDING_X = 16
 BODY_PADDING_Y = 12
+MIN_FONT_SCALE = 0.75       # text never shrinks below 3/4 of its size, so small windows stay readable
+
+LOG_STYLES = {      # log type -> (theme color attribute, icon)
+    "INFO": ("info_color", ft.Icons.INFO_OUTLINE_ROUNDED),
+    "WARNING": ("warning_color", ft.Icons.WARNING_AMBER_ROUNDED),
+    "ERROR": ("error_color", ft.Icons.ERROR_OUTLINE_ROUNDED),
+    "FAIL": ("fail_color", ft.Icons.CANCEL_OUTLINED),
+    "SUCCESS": ("success_color", ft.Icons.CHECK_CIRCLE_OUTLINE_ROUNDED),
+}
 
 
 
@@ -38,7 +47,7 @@ class App:
         self.settings: Settings | None = None
         self.body: ft.ListView = self.new_body()
         self.version: str = "0.99"
-        self.theme: Theme = get_theme("Light")
+        self.theme: Theme = get_theme()
         self.orientation: str = "landscape"
         self.title: str = ""
         self.size: str = "full"
@@ -47,6 +56,7 @@ class App:
         self.initialized: bool = False
         self.allow_deleting: bool = False
         self.icon: str | None = None
+        self.logo: bytes | None = None      # image shown before the title in the top bar
         self.ui_builder = None
         self.pages: dict = {}
         self.top_bar_controls: list = []
@@ -98,6 +108,7 @@ class App:
 
         self.page.title = self.title
         self.page.padding = 0
+        self.page.fonts = self.font_sources()
 
         if self.icon:
             self.page.window.icon = self.icon
@@ -105,18 +116,18 @@ class App:
         await self.load_settings()
 
         self.page.bgcolor = self.theme.background
-        self.apply_picker_themes() 
 
         if self.page.platform in MOBILE_PLATFORMS:
             if not self.initialized:
                 orientations = LANDSCAPE if self.orientation == "landscape" else PORTRAIT
                 await self.page.set_allowed_device_orientations(orientations)
 
-        elif self.page.platform in DESKTOP_PLATFORMS:
+        elif self.page.platform in DESKTOP_PLATFORMS and not self.page.web:
             await self.apply_window_size()
 
         self.initialized = True
 
+        self.apply_flet_theme()     # after the window got its final size, the theme's sizes depend on it
         self.app_ui()
 
         self.page.window.disabled = False
@@ -204,13 +215,70 @@ class App:
             self.set_window_bounds(new_w, new_h, window.left + left - v_left, window.top + top - v_top)
 
 
-    def apply_picker_themes(self):
+    def font_sources(self):
+        # a desktop client reads the bundled fonts by path; a browser can only fetch them from the assets dir
+        fonts = bundled_fonts()
+        if self.page.web:
+            return {family: "fonts/" + os.path.basename(path) for family, path in fonts.items()}
+        return fonts
+
+
+    def apply_flet_theme(self):
         t = self.theme
-        self.page.theme = ft.Theme(
+        a = tools.alpha
+        s = self.get_scale()
+        button_style = ft.ButtonStyle(
+            shape=ft.StadiumBorder(),
+            elevation=0,
+            padding=ft.Padding.symmetric(horizontal=22 * s, vertical=12 * s),
+            overlay_color=a(t.primary, 0.08),
+            text_style=ft.TextStyle(font_family=t.font_family, weight=ft.FontWeight.W_600),
+            animation_duration=150,
+        )
+
+        theme = ft.Theme(
+            font_family=t.font_family,
+            color_scheme=ft.ColorScheme(
+                primary=t.accent, on_primary=t.background, secondary=t.accent, on_secondary=t.background,
+                surface=t.additional_color, on_surface=t.primary, on_surface_variant=t.secondary,
+                surface_container=t.additional_color, surface_container_high=t.additional_color,
+                surface_container_highest=t.entry, outline=t.outline, outline_variant=t.outline,
+                error=t.cancel_button, on_error=t.background, shadow="#000000",
+            ),
+            button_theme=ft.ButtonTheme(style=button_style),
+            filled_button_theme=ft.FilledButtonTheme(style=button_style),
+            icon_button_theme=ft.IconButtonTheme(style=ft.ButtonStyle(
+                shape=ft.RoundedRectangleBorder(radius=tools.radius(self, 0.9)), overlay_color=a(t.primary, 0.08))),
+            dialog_theme=ft.DialogTheme(
+                bgcolor=t.additional_color,
+                elevation=0,
+                shape=ft.RoundedRectangleBorder(radius=tools.radius(self, 1.5)),
+                barrier_color=a("#000000", 0.55),
+                title_text_style=ft.TextStyle(color=t.primary, font_family=t.font_family, weight=ft.FontWeight.W_800),
+                content_text_style=ft.TextStyle(color=t.secondary, font_family=t.font_family),
+            ),
+            divider_theme=ft.DividerTheme(color=t.outline, thickness=1, space=1),
+            scrollbar_theme=ft.ScrollbarTheme(thickness=6, radius=6, thumb_color=a(t.secondary, 0.35), cross_axis_margin=2),
+            tooltip_theme=ft.TooltipTheme(
+                decoration=ft.BoxDecoration(bgcolor=t.button, border_radius=8),
+                text_style=ft.TextStyle(color=t.primary, font_family=t.font_family, size=tools.adapt_font(self, 14)),
+            ),
+            progress_indicator_theme=ft.ProgressIndicatorTheme(color=t.accent, linear_track_color=a(t.primary, 0.1), circular_track_color=a(t.primary, 0.1)),
+            slider_theme=ft.SliderTheme(
+                active_track_color=t.accent, inactive_track_color=a(t.primary, 0.12), thumb_color=t.accent,
+                track_height=max(8 * s, 3), thumb_size=ft.Size(max(22 * s, 10), max(22 * s, 10)), track_gap=0,
+                overlay_color=a(t.accent, 0.12)),
+            # no 48px minimum tap area, so dropdowns and icon buttons can be as small as text fields in small windows
+            visual_density=ft.VisualDensity.COMPACT,
+            material_tap_target_size=ft.MaterialTapTargetSize.SHRINK_WRAP,
+            popup_menu_theme=ft.PopupMenuTheme(color=t.additional_color, shape=ft.RoundedRectangleBorder(radius=tools.radius(self))),
+            canvas_color=t.additional_color,
+            hover_color=a(t.primary, 0.06),
+            splash_color=a(t.primary, 0.08),
             time_picker_theme=ft.TimePickerTheme(
-                bgcolor=t.background,
-                dial_bgcolor=t.button_additional,
-                dial_hand_color=t.primary,
+                bgcolor=t.additional_color,
+                dial_bgcolor=t.entry,
+                dial_hand_color=t.accent,
                 dial_text_color=t.primary,
                 hour_minute_color=t.entry,
                 hour_minute_text_color=t.primary,
@@ -218,15 +286,15 @@ class App:
                 day_period_text_color=t.secondary,
                 entry_mode_icon_color=t.secondary,
                 cancel_button_style=ft.ButtonStyle(color=t.secondary),
-                confirm_button_style=ft.ButtonStyle(color=t.primary),
+                confirm_button_style=ft.ButtonStyle(color=t.accent),
             ),
             date_picker_theme=ft.DatePickerTheme(
-                bgcolor=t.background,
-                header_bgcolor=t.button_additional,
+                bgcolor=t.additional_color,
+                header_bgcolor=t.entry,
                 header_foreground_color=t.primary,
                 day_foreground_color=t.primary,
-                today_foreground_color=t.primary,
-                today_bgcolor={ft.ControlState.DEFAULT: t.entry},
+                today_foreground_color=t.accent,
+                today_bgcolor={ft.ControlState.DEFAULT: a(t.accent, 0.15)},
                 year_foreground_color=t.primary,
                 weekday_text_style=tools.text_style(self, 16, t.secondary),
                 year_text_style=tools.text_style(self, 22, t.secondary),
@@ -236,6 +304,10 @@ class App:
             ),
         )
 
+        self.page.theme = theme
+        self.page.dark_theme = theme
+        self.page.theme_mode = ft.ThemeMode.DARK if t.dark else ft.ThemeMode.LIGHT
+
 
     def new_body(self):
         return ft.ListView(expand=True, spacing=0, padding=ft.Padding(left=BODY_PADDING_X, right=BODY_PADDING_X, top=BODY_PADDING_Y, bottom=BODY_PADDING_Y))
@@ -243,66 +315,101 @@ class App:
 
     def top_bar_height(self):
         s = self.get_scale()
-        return int((TOP_BAR_PADDING * 2 + TOP_BAR_ICON_SIZE) * s + ICON_BUTTON_PADDING * 2)
+        # tall enough for the buttons and for the title, whose font stops shrinking before the layout does
+        content = max(TOP_BAR_ICON_SIZE * s, tools.adapt_font(self, TOP_BAR_TITLE_SIZE) * 1.3)
+        return int(TOP_BAR_PADDING * 2 * s + content)
 
 
     def app_ui(self):
         s = self.get_scale()
+        t = self.theme
 
         if self.ui_builder:
             self.body = self.new_body()
             self.ui_builder(self)
 
         right_controls = self.build_top_bar_controls()
-        self.top_bar_row = ft.Row(spacing=0, controls=right_controls)
+        self.top_bar_row = ft.Row(spacing=int(10 * s), controls=right_controls)
 
-        return self.page.add(ft.Column(
+        title = [ft.Text(
+            self.title,
+            color=t.primary,
+            size=tools.adapt_font(self, TOP_BAR_TITLE_SIZE),
+            weight=ft.FontWeight.W_800,
+            font_family=t.font_family,
+        )]
+        if self.logo:
+            logo_size = int(TOP_BAR_ICON_SIZE * s)
+            title.insert(0, ft.Image(src=self.logo, width=logo_size, height=logo_size, border_radius=logo_size * 0.28))
+
+        chrome = ft.Column(
             expand=True,
             spacing=0,
             controls=[
                 ft.Container(
-                    bgcolor=self.theme.background,
                     height=self.top_bar_height(),
-                    padding=TOP_BAR_PADDING * s,
+                    padding=ft.Padding.symmetric(horizontal=TOP_BAR_PADDING * 1.5 * s, vertical=TOP_BAR_PADDING * s),
                     content=ft.Row(
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         controls=[
-                            ft.Text(
-                                self.title,
-                                color=self.theme.primary,
-                                size=int(22 * s),
-                                weight=ft.FontWeight.BOLD,
-                                font_family=self.theme.font_family,
-                            ),
+                            ft.Row(title, spacing=int(14 * s), vertical_alignment=ft.CrossAxisAlignment.CENTER),
                             self.top_bar_row
                         ]
                     )
                 ),
                 ft.Container(
-                    height=DIVIDER_HEIGHT * s,
-                    border_radius=999,
-                    bgcolor=self.theme.additional_color,
-                    margin=DIVIDER_MARGIN * s
+                    height=DIVIDER_HEIGHT,
+                    bgcolor=t.outline,
+                    margin=ft.Margin.only(bottom=DIVIDER_MARGIN * s),
                 ),
                 self.body,
                 ft.Container(
                     height=FOOTER_HEIGHT * s,
-                    padding=ft.Padding(left=0, top=0, right=16 * s, bottom=12 * s),
+                    padding=ft.Padding.only(right=20 * s, bottom=10 * s),
                     alignment=ft.Alignment(1, 1),
                     content=ft.Text(
                         f"v{self.version}",
-                        color=self.theme.additional_color,
-                        size=int(24 * s),
-                        font_family=self.theme.font_family,
+                        color=tools.alpha(t.secondary, 0.6),
+                        size=tools.adapt_font(self, 16),
+                        weight=ft.FontWeight.W_600,
+                        font_family=t.mono_font_family,
                     )
                 )
             ]
+        )
+
+        # soft diagonal gradient with an accent glow in the top right corner
+        return self.page.add(ft.Container(
+            expand=True,
+            gradient=ft.LinearGradient(begin=ft.Alignment(-1, -1), end=ft.Alignment(1, 1), colors=[t.background_2, t.background, t.background]),
+            content=ft.Container(
+                expand=True,
+                gradient=ft.RadialGradient(center=ft.Alignment(1, -1), radius=1.2, colors=[tools.alpha(t.accent, 0.1), tools.alpha(t.accent, 0)]),
+                content=chrome,
+            ),
         ))
 
 
-    def build_top_bar_controls(self):
+    def top_button(self, icon, color, tooltip, on_click):
         s = self.get_scale()
+        side = int(TOP_BAR_ICON_SIZE * s)
+        return ft.IconButton(
+            icon=icon,
+            icon_color=color,
+            icon_size=side * 0.55,
+            padding=0,      # the default padding pushes the icon off centre in small windows
+            width=side,
+            height=side,
+            bgcolor=tools.alpha(self.theme.primary, 0.05),
+            tooltip=tooltip,
+            style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=side * 0.3), padding=0, alignment=ft.Alignment(0, 0),
+                                 side=ft.BorderSide(self.theme.outline_width, self.theme.outline)),
+            on_click=on_click,
+        )
+
+
+    def build_top_bar_controls(self):
         right_controls = []
 
         if self.top_bar_controls:
@@ -318,46 +425,22 @@ class App:
                 else:
                     color = self.theme.secondary
 
-                right_controls.append(ft.IconButton(
-                    icon=c[0],
-                    icon_color=color,
-                    icon_size=int(36 * s),
-                    tooltip=c[3],
-                    on_click=lambda e: self.open_app_dialog(c[1])
-                ))
+                right_controls.append(self.top_button(c[0], color, c[3], lambda e, d=c[1]: self.open_app_dialog(d)))
 
-        right_controls.append(ft.IconButton(
-                icon=ft.Icons.SETTINGS,
-                icon_color=self.theme.secondary,
-                icon_size=int(36 * s),
-                tooltip="Settings",
-                on_click=lambda e: self.open_settings()
-            ))
+        right_controls.append(self.top_button(ft.Icons.SETTINGS_ROUNDED, self.theme.secondary, "Settings", lambda e: self.open_settings()))
 
-        if self.size in ("full", "full window") and self.page.platform in DESKTOP_PLATFORMS:
-            right_controls.append(
-                ft.IconButton(
-                    icon=ft.Icons.CLOSE_ROUNDED,
-                    icon_color=self.theme.cancel_button,
-                    icon_size=int(36 * s),
-                    tooltip="Close",
-                    on_click=lambda e: self.page.run_task(self.page.window.close)
-                )
-            )
+        if self.size in ("full", "full window") and self.page.platform in DESKTOP_PLATFORMS and not self.page.web:
+            right_controls.append(self.top_button(ft.Icons.CLOSE_ROUNDED, self.theme.cancel_button, "Close",
+                                                  lambda e: self.page.run_task(self.page.window.close)))
 
         return right_controls
 
 
     def open_settings(self):
-        s = self.get_scale()
-
         if self.settings is None:
             controls, refs = [], {}
         else:
             controls, refs = self.settings.build_controls(self, self.allow_deleting)
-
-        def close(e):
-            self.page.pop_dialog()
 
         def apply(e):
             if self.settings:
@@ -365,41 +448,15 @@ class App:
                 self.page.run_task(self.save_settings)
             self.page.pop_dialog()
 
-        dialog = ft.AlertDialog(
-            bgcolor=self.theme.background,
-            title=ft.Text(
-                "Settings",
-                color=self.theme.primary,
-                weight=ft.FontWeight.BOLD,
-                font_family=self.theme.font_family,
-                size=int(24 * s)
-            ),
-            content=ft.Container(
-                width=self.page.width - 100 * s,
-                height=self.page.height - 100 * s,
-                content=ft.Column(
-                    tight=True,
-                    spacing=int(16 * s),
-                    scroll=ft.ScrollMode.AUTO,
-                    controls=controls
-                )
-            ),
+        dialog = tools.dialog(self,
+            title="Settings",
+            content=ft.Column(tight=True, spacing=int(18 * self.get_scale()), scroll=ft.ScrollMode.AUTO, controls=controls,
+                              horizontal_alignment=ft.CrossAxisAlignment.STRETCH),
             actions=[
-                ft.FilledButton(
-                    "Close",
-                    style=ft.ButtonStyle(bgcolor=self.theme.cancel_button,
-                                        color=self.theme.background),
-                    on_click=close,
-                ),
-                ft.FilledButton(
-                    "Apply",
-                    style=ft.ButtonStyle(bgcolor=self.theme.ok_button,
-                                        color=self.theme.background),
-                    on_click=apply,
-                )
+                tools.additional_button(self, "Close", on_click=lambda e: self.page.pop_dialog()),
+                tools.ok_button(self, "Apply", icon=ft.Icons.CHECK_ROUNDED, on_click=apply),
             ],
-            actions_alignment=ft.MainAxisAlignment.END,
-        )
+            w=60, h=80)
 
         self.page.show_dialog(dialog)
 
@@ -432,7 +489,7 @@ class App:
     def change_theme(self, name: str):
         self.theme = get_theme(name)
         if self.page:
-            self.apply_picker_themes()
+            self.apply_flet_theme()
         return self
 
 
@@ -459,6 +516,16 @@ class App:
 
     def set_icon(self, path: str):
         self.icon = path
+        return self
+
+    def set_theme(self, name: str):
+        # default theme of the app; a theme the user picked in the settings still wins
+        self.theme = get_theme(name)
+        return self
+
+    def set_logo(self, path: str):
+        with open(path, "rb") as file:
+            self.logo = file.read()
         return self
 
     def set_orientation(self, orientation: str):
@@ -520,11 +587,7 @@ class App:
 
     def add_devider(self):
         s = self.get_scale()
-        self.body.controls.append(ft.Container(
-                            height=3 * s,
-                            border_radius=999,
-                            bgcolor=self.theme.additional_color,
-                            margin=50 * s))
+        self.body.controls.append(tools.divider(self, margin=ft.Margin.symmetric(horizontal=50 * s, vertical=30 * s)))
 
     def update(self):
         self.body.controls.clear()
@@ -571,10 +634,13 @@ class App:
             return self.page.width / self.screen_width
         return 1.0
 
+    def get_font_scale(self):
+        return max(self.get_scale(), MIN_FONT_SCALE)
+
     def get_work_area(self) -> tuple[int, int]:
         s = self.get_scale()
         if self.page and self.page.width:
-            chrome_h = self.top_bar_height() + (DIVIDER_HEIGHT + DIVIDER_MARGIN * 2 + FOOTER_HEIGHT) * s
+            chrome_h = self.top_bar_height() + DIVIDER_HEIGHT + (DIVIDER_MARGIN + FOOTER_HEIGHT) * s
             return self.page.width - BODY_PADDING_X * 2, self.page.height - chrome_h - BODY_PADDING_Y * 2
         else:
             return utils.get_screen_resolution()
@@ -585,58 +651,33 @@ class App:
 
     def show_logs(self, logger: Logger):
         s = self.get_scale()
+        t = self.theme
 
-        raw_logs = logger.get()
-        logs = []
-        if raw_logs:
-            for log in raw_logs:
-                if log["type"] == "INFO":
-                    c = self.theme.info_color
-                elif log["type"] == "WARNING":
-                    c = self.theme.warning_color
-                elif log["type"] == "ERROR":
-                    c = self.theme.error_color
-                elif log["type"] == "FAIL":
-                    c = self.theme.fail_color
-                elif log["type"] == "SUCCESS":
-                    c = self.theme.success_color
+        rows = []
+        for log in logger.get() or []:
+            color_attr, icon = LOG_STYLES.get(log["type"], LOG_STYLES["INFO"])
+            color = getattr(t, color_attr)
+            time = log["time"].strftime("%H:%M:%S") if "time" in log else ""
+            rows.append(ft.Row(
+                spacing=int(14 * s),
+                vertical_alignment=ft.CrossAxisAlignment.START,
+                controls=[
+                    ft.Icon(icon, color=color, size=tools.adapt_font(self, 22)),
+                    ft.Text(time, color=tools.alpha(t.secondary, 0.7), font_family=t.mono_font_family, size=tools.adapt_font(self, 18)),
+                    ft.Text(log.get("message", log["log"]), color=color, font_family=t.mono_font_family, size=tools.adapt_font(self, 18), expand=True, selectable=True),
+                ]))
 
-                logs.append(ft.Text(log["log"], color = c))
-
-        logs_window = ft.AlertDialog(
-                    bgcolor=self.theme.background,
-                    title=ft.Text(
-                        "Logs",
-                        color=self.theme.primary,
-                        weight=ft.FontWeight.BOLD,
-                        font_family=self.theme.font_family,
-                        size=int(24 * s)
-                    ),
-                    content = ft.Container(
-                        bgcolor=self.theme.additional_color,
-                        width=self.page.width - 300 * s,
-                        height=self.page.height - 100 * s,
-                        border_radius=self.theme.border_radius,
-                        padding = 16*s,
-                        content=ft.Column(
-                            tight=True,
-                            spacing=int(16 * s),
-                            scroll=ft.ScrollMode.AUTO,
-                            controls=logs
-                    )),
-                    actions=[
-                        ft.FilledButton(
-                            "Copy",
-                            style=ft.ButtonStyle(
-                            bgcolor=self.theme.button,
-                            color=self.theme.background),
-                            on_click=lambda: logger.copy(),
-                        ),
-                        ft.FilledButton(
-                            "Close",
-                            style=ft.ButtonStyle(
-                            bgcolor=self.theme.cancel_button,
-                            color=self.theme.background),
-                            on_click=lambda: self.page.pop_dialog(),
-                        )])
+        logs_window = tools.dialog(self,
+            title="Logs",
+            content=ft.Container(
+                bgcolor=tools.alpha("#000000", 0.25 if t.dark else 0.04),
+                border=tools.surface_border(self),
+                border_radius=tools.radius(self),
+                padding=int(22 * s),
+                content=ft.Column(tight=True, spacing=int(12 * s), scroll=ft.ScrollMode.AUTO, controls=rows)),
+            actions=[
+                tools.additional_button(self, "Copy", icon=ft.Icons.CONTENT_COPY_ROUNDED, on_click=lambda: logger.copy()),
+                tools.main_button(self, "Close", on_click=lambda: self.page.pop_dialog()),
+            ],
+            w=70, h=75)
         self.open_dialog(logs_window)

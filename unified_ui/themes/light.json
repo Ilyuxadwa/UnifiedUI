@@ -1,31 +1,33 @@
 {
     "name": "Light",
     "colors": {
-        "background": "#ffffff",
-        "additional_color": "#dbdbdb",
-        "button": "#bdbdbd",
-        "button_additional": "#e8e8e8",
-        "entry": "#f7f7f7",
-        "ok_button": "#3fff4f",
-        "cancel_button": "#ff5757",
-        "primary": "#000000",
-        "secondary": "#808080",
-        "shadow": "#ffffff",
-        "outline": "#1f1f1f",
-        "error": "#ed4242",
-        "warning": "#b7a200",
-        "info": "#494949",
-        "fail": "#dd0505",
-        "success": "#45e345"
+        "background": "#f5f6fa",
+        "background_2": "#e6ebf5",
+        "additional_color": "#ffffff",
+        "button": "#dfe5f3",
+        "button_additional": "#edf0f6",
+        "entry": "#ffffff",
+        "ok_button": "#1f9d55",
+        "cancel_button": "#e5484d",
+        "primary": "#111827",
+        "secondary": "#6b7280",
+        "accent": "#4f6bed",
+        "shadow": "#000000",
+        "outline": "#d9dee8",
+        "error": "#ef4444",
+        "warning": "#f59e0b",
+        "info": "#6b7280",
+        "fail": "#dc2626",
+        "success": "#22c55e"
     },
-
     "font": {
-        "family": "Arial"
+        "family": "Outfit",
+        "mono": "JetBrains Mono"
     },
-
     "others": {
-        "outline_width": 0,
-        "border_radius": 10,
-        "elevation": 0
+        "outline_width": 1,
+        "border_radius": 16,
+        "elevation": 0,
+        "dark": false
     }
 }

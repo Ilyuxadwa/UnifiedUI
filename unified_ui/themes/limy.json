@@ -1,31 +1,33 @@
 {
     "name": "Limy",
     "colors": {
-        "background": "#c1ffcb",
-        "additional_color": "#7fda8e",
-        "button": "#75fa64",
-        "button_additional": "#90fb7d",
-        "entry": "#b0ffba",
-        "ok_button": "#7dc0ff",
-        "cancel_button": "#ff685d",
-        "primary": "#64af5d",
-        "secondary": "#4bb94c",
-        "shadow": "#3c6c37",
-        "outline": "#f2fff1",
-        "error": "#d44d4d",
-        "warning": "#b09a1f",
-        "info": "#415f46",
-        "fail": "#9d1a00",
-        "success": "#006500"
+        "background": "#ecfbea",
+        "background_2": "#d0f3d3",
+        "additional_color": "#ffffff",
+        "button": "#bdf1b4",
+        "button_additional": "#dcf6d9",
+        "entry": "#f7fff6",
+        "ok_button": "#2f9e44",
+        "cancel_button": "#e5534b",
+        "primary": "#1f4d25",
+        "secondary": "#5e8b62",
+        "accent": "#3fb950",
+        "shadow": "#000000",
+        "outline": "#c5e8c8",
+        "error": "#ef4444",
+        "warning": "#f59e0b",
+        "info": "#5e8b62",
+        "fail": "#dc2626",
+        "success": "#22c55e"
     },
-
     "font": {
-        "family": "Arial"
+        "family": "Outfit",
+        "mono": "JetBrains Mono"
     },
-
     "others": {
-        "outline_width": 0,
-        "border_radius": 10,
-        "elevation": 0
+        "outline_width": 1,
+        "border_radius": 16,
+        "elevation": 0,
+        "dark": false
     }
 }

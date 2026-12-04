@@ -5,7 +5,7 @@ import pyperclip
 
 class Logger:
     def __init__(self):
-        self.history: list[dict] = [{"type": "INFO", "log": f"Logger initialized."}]
+        self.history: list[dict] = [{"type": "INFO", "log": "Logger initialized.", "time": datetime.now(), "message": "Logger initialized."}]
 
     def info(self, message: str):
         self.send_log("INFO", message)
@@ -23,8 +23,9 @@ class Logger:
         self.send_log("SUCCESS", message)
 
     def send_log(self, type, message):
-        log = f"[{datetime.now()}] | ({type}): {message}"
-        self.history.append({"type": type, "log": log})
+        now = datetime.now()
+        log = f"[{now}] | ({type}): {message}"
+        self.history.append({"type": type, "log": log, "time": now, "message": message})
         print(log)
 
     def get(self):

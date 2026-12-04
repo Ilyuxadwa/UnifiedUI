@@ -1,31 +1,33 @@
 {
     "name": "Desert",
     "colors": {
-        "background": "#f8fed0",
-        "additional_color": "#dfe17e",
-        "button": "#f6d771",
-        "button_additional": "#f5e78f",
-        "entry": "#fffdb8",
-        "ok_button": "#fef65b",
-        "cancel_button": "#f8a130",
-        "primary": "#948b28",
-        "secondary": "#c2ba43",
-        "shadow": "#656b26",
-        "outline": "#c8b316",
-        "error": "#be6d21",
-        "warning": "#9e7f00",
-        "info": "#4b432b",
-        "fail": "#a34100",
-        "success": "#5dc100"
+        "background": "#fbf6e4",
+        "background_2": "#f1e3b8",
+        "additional_color": "#fffbef",
+        "button": "#f2d88a",
+        "button_additional": "#f6ebc4",
+        "entry": "#fffdf5",
+        "ok_button": "#6a8f1e",
+        "cancel_button": "#c4621b",
+        "primary": "#5b4a12",
+        "secondary": "#9c8641",
+        "accent": "#d9a21b",
+        "shadow": "#000000",
+        "outline": "#e6d7a6",
+        "error": "#ef4444",
+        "warning": "#f59e0b",
+        "info": "#9c8641",
+        "fail": "#dc2626",
+        "success": "#22c55e"
     },
-
     "font": {
-        "family": "Arial"
+        "family": "Outfit",
+        "mono": "JetBrains Mono"
     },
-
     "others": {
-        "outline_width": 0,
-        "border_radius": 10,
-        "elevation": 0
+        "outline_width": 1,
+        "border_radius": 16,
+        "elevation": 0,
+        "dark": false
     }
 }

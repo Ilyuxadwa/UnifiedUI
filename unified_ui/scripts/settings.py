@@ -52,6 +52,24 @@ class SettingsCategory:
 
 
 
+# ---------- Shared builders ----------
+
+def category_header(app, text):
+    return ft.Container(
+        padding=ft.Padding.only(top=tools.adapt_px(app, 12), bottom=tools.adapt_px(app, 2)),
+        content=tools.secondary_text(app, text.upper(), 13, bold=True, style=ft.TextStyle(letter_spacing=2)))
+
+
+def field_row(app, content):
+    return ft.Container(
+        bgcolor=app.theme.entry,
+        border=tools.surface_border(app),
+        border_radius=tools.radius(app),
+        padding=ft.Padding.symmetric(horizontal=tools.adapt_px(app, 22), vertical=tools.adapt_px(app, 14)),
+        content=content)
+
+
+
 class Settings:
 
     def __init__(self):
@@ -116,7 +134,6 @@ class Settings:
 
 
     def build_controls(self, app, delete_all) -> tuple[list[ft.Control], dict]:
-        s = app.get_scale()
         controls = []
         refs = {}
 
@@ -124,52 +141,22 @@ class Settings:
             if not cat.fields:
                 continue
 
-            controls.append(
-                ft.Container(
-                    padding=int(8 * s),
-                    content=ft.Column(
-                        spacing=int(4 * s),
-                        controls=[
-                            ft.Text(
-                                cat.label.upper(),
-                                color=app.theme.secondary,
-                                size=int(14 * s),
-                                weight=ft.FontWeight.BOLD,
-                                font_family=app.theme.font_family),
-                            ft.Divider(color=app.theme.secondary, height=1, thickness=1)])))
-
+            controls.append(category_header(app, cat.label))
             for f in cat.fields:
                 ctrl = self.build_category(f, app, refs)
                 if ctrl is not None:
                     controls.append(ctrl)
 
         if delete_all:
-            controls.append(
-                ft.Container(
-                    padding=int(8 * s),
-                    content=ft.Column(
-                        spacing=int(4 * s),
-                        controls=[
-                            ft.Text(
-                                "DANGER ZONE",
-                                color=app.theme.secondary,
-                                size=int(14 * s),
-                                weight=ft.FontWeight.BOLD,
-                                font_family=app.theme.font_family),
-                            ft.Divider(color=app.theme.secondary, height=1, thickness=1)])))
-            
-            controls.append(ft.Button("Deleted ALL stored information", 
-                                    style = ft.ButtonStyle(
-                                        color = app.theme.cancel_button,
-                                        bgcolor = app.theme.background,
-                                        side = {
-                                            ft.ControlState.DEFAULT: ft.BorderSide(
-                                                app.theme.outline_width+2, color=app.theme.cancel_button),
-                                            ft.ControlState.HOVERED: ft.BorderSide(
-                                                app.theme.outline_width+2, color=app.theme.cancel_button),
-                                            ft.ControlState.PRESSED: ft.BorderSide(
-                                                app.theme.outline_width+2, color=app.theme.cancel_button)}), 
-                                            on_click=lambda: app.page.run_task(app.delete_all)))
+            controls.append(category_header(app, "Danger zone"))
+            controls.append(ft.OutlinedButton(
+                content=tools.label(app, "Delete ALL stored information", app.theme.cancel_button, 14, False, weight=ft.FontWeight.W_600),
+                icon=ft.Icon(ft.Icons.DELETE_FOREVER_ROUNDED, color=app.theme.cancel_button),
+                style=ft.ButtonStyle(
+                    shape=ft.StadiumBorder(),
+                    bgcolor=tools.alpha(app.theme.cancel_button, 0.08),
+                    side=ft.BorderSide(app.theme.outline_width + 1, app.theme.cancel_button)),
+                on_click=lambda: app.page.run_task(app.delete_all)))
 
         return controls, refs
 
@@ -180,35 +167,19 @@ class Settings:
             ctrl = tools.dropdown(app, f.options,
                 label=f.label,
                 value=f.value,
-                font_size=14
+                font_size=18
             )
 
         elif f.type == "toggle":
-            switch = tools.switch(app, value=f.value, font_size=14)
-            ctrl = ft.Container(
-                border=ft.Border(
-                    top=ft.BorderSide(app.theme.outline_width, app.theme.outline),
-                    bottom=ft.BorderSide(app.theme.outline_width, app.theme.outline),
-                    left=ft.BorderSide(app.theme.outline_width, app.theme.outline),
-                    right=ft.BorderSide(app.theme.outline_width, app.theme.outline)),
-                bgcolor=app.theme.entry,
-                border_radius=8,
-                padding=12 * s,
-                height = tools.adapt_height(app, 20),
-                content=ft.Row(
-                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                    controls=[
-                        ft.Text(f.label, color=app.theme.primary,
-                                font_family=app.theme.font_family,
-                                size=int(12 * s)),
-                        switch]))
-            
+            switch = tools.switch(app, value=f.value, font_size=18)
             refs[f.id] = (f, switch)
-            return ctrl
+            return field_row(app, ft.Row(
+                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                controls=[tools.primary_text(app, f.label, 18), switch]))
 
         elif f.type == "text":
             ctrl = tools.entry(app, f.label,
-                    font_size=14,
+                    font_size=18,
                     value=str(f.value) if f.value is not None else "")
 
         elif f.type == "slider":
@@ -217,31 +188,12 @@ class Settings:
                 min=f.min_value,
                 max=f.max_value,
                 divisions=f.divisions)
-            
-            ctrl = ft.Container(
-                border=ft.Border(
-                    top=ft.BorderSide(app.theme.outline_width, app.theme.outline),
-                    bottom=ft.BorderSide(app.theme.outline_width, app.theme.outline),
-                    left=ft.BorderSide(app.theme.outline_width, app.theme.outline),
-                    right=ft.BorderSide(app.theme.outline_width, app.theme.outline)),
-                bgcolor=app.theme.entry,
-                border_radius=8,
-                padding=12 * s,
-                height = tools.adapt_height(app, 20),
-                content=ft.Column(
-                    spacing=0,
-                    controls=[
-                        ft.Text(f.label, color=app.theme.primary,
-                                font_family=app.theme.font_family,
-                                size=int(12 * s)),
-                        slider]))
-            
             refs[f.id] = (f, slider)
-            return ctrl
+            return field_row(app, ft.Column(spacing=0, controls=[tools.primary_text(app, f.label, 18), slider]))
 
         elif f.type == "directory":
             entry = tools.entry(app, f.label,
-                font_size=14,
+                font_size=18,
                 value=str(f.value) if f.value is not None else "",
                 hint_text="Enter folder path...")
             entry.expand = True
@@ -257,15 +209,12 @@ class Settings:
 
             refs[f.id] = (f, entry)
             return ft.Row(
-                spacing=int(8 * s),
+                spacing=int(12 * s),
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 controls=[
                     entry,
-                    ft.IconButton(
-                        icon=ft.Icons.FOLDER_OPEN,
-                        icon_color=app.theme.secondary,
-                        disabled=app.page.web,
-                        on_click=lambda: app.page.run_task(pick_directory))])
+                    tools.icon_button(app, ft.Icons.FOLDER_OPEN_ROUNDED, "additional", w=None, h=None,
+                                      disabled=app.page.web, on_click=lambda: app.page.run_task(pick_directory))])
 
         else:
             return None
