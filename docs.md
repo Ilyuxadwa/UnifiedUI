@@ -375,6 +375,24 @@ app.set_next(start)
 
 ---
 
+## Paths
+
+Where to keep content the user adds or the app writes (profiles, input folders, screenshots). Paths stay relative to the app folder when run from source; in an app packed into one `.exe` with `flet pack` they point next to the `.exe`, because the files packed inside it are unpacked to a temporary folder that is deleted on exit.
+
+```python
+from unified_ui.paths import user_path, user_copy
+
+mods_dir = user_path("assets/mods")     # "assets/mods" from source, "<exe folder>/assets/mods" when packed
+games_dir = user_copy("assets/games")   # same, and on first run copies the bundled folder there
+```
+
+| Function | Description |
+| --- | --- |
+| `user_path(path)` | Path for user content, next to the `.exe` in a packed app. |
+| `user_copy(path)` | Like `user_path`, but first copies the bundled file or folder there if it is missing. |
+
+---
+
 ## Examples
 
 See the [examples/](examples/) folder:

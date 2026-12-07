@@ -1,4 +1,6 @@
 import json
+import os
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
@@ -9,7 +11,7 @@ from importlib.resources import files
 THEMES_DIR = files("unified_ui.themes")
 FONTS_DIR = files("unified_ui.fonts")
 
-BUNDLED_FONTS = {          # font family -> file shipped with the package
+BUNDLED_FONTS = {
     "Outfit": "Outfit.ttf",
     "JetBrains Mono": "JetBrainsMono.ttf",
 }
@@ -21,7 +23,7 @@ DEFAULT_THEME = "Dark"
 @dataclass
 class ThemeColors:
     background: str              = "#ffffff"
-    background_2: str            = ""           # second gradient color of the window, defaults to background
+    background_2: str            = ""
     additional_color: str        = "#ffffff"
     button: str                  = "#ffffff"
     button_additional: str       = "#ffffff"
@@ -30,7 +32,7 @@ class ThemeColors:
     cancel_button: str           = "#ffffff"
     primary: str                 = "#ffffff"
     secondary: str               = "#ffffff"
-    accent: str                  = ""           # focus, progress and active states, defaults to ok_button
+    accent: str                  = ""
     shadow: str                  = "#ffffff"
     outline: str                 = "#ffffff"
     error: str                   = "#ffffff"
@@ -65,7 +67,7 @@ class ThemeOthers:
     outline_width: int = 1
     border_radius: int = 16
     elevation: int = 0
-    dark: bool = True       # tells Flet which brightness its own widgets (menus, pickers) should use
+    dark: bool = True
 
     @classmethod
     def from_dict(cls, data: dict) -> "ThemeOthers":
@@ -135,7 +137,8 @@ class Theme:
 def load_all() -> dict[str, Theme]:
     result: dict[str, Theme] = {}
 
-    for path in sorted(THEMES_DIR.glob("*.json")):
+    theme_files = sorted((p for p in THEMES_DIR.iterdir() if p.name.endswith(".json")), key=lambda p: p.name)
+    for path in theme_files:
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
             theme_data = ThemeData.from_dict(data, source=str(path))
@@ -156,7 +159,6 @@ def get_theme(name: str = DEFAULT_THEME) -> Theme:
     if name in themes:
         return themes[name]
 
-    # tolerate names saved with other spacing or case, e.g. "Deep Ocean" for "DeepOcean"
     wanted = str(name).replace(" ", "").lower()
     for theme_name, theme in themes.items():
         if theme_name.replace(" ", "").lower() == wanted:
@@ -175,6 +177,18 @@ def available_themes() -> list[str]:
     return list(load_all().keys())
 
 
+def font_path(file: str) -> str:
+    resource = FONTS_DIR.joinpath(file)
+    if isinstance(resource, Path):
+        return str(resource)
+
+    target = Path(os.getenv("FLET_APP_STORAGE_CACHE") or tempfile.gettempdir()) / "unified_ui_fonts" / file
+    data = resource.read_bytes()
+    if not target.is_file() or target.read_bytes() != data:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+    return str(target)
+
+
 def bundled_fonts() -> dict[str, str]:
-    # family -> absolute path of the font file, for page.fonts
-    return {family: str(Path(str(FONTS_DIR.joinpath(file)))) for family, file in BUNDLED_FONTS.items()}
+    return {family: font_path(file) for family, file in BUNDLED_FONTS.items()}
