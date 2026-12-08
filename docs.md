@@ -106,9 +106,11 @@ Settings fields are saved and loaded automatically.
 | `app.theme` | The active `Theme`. |
 | `app.settings` | The `Settings` object. |
 | `app.current_page` | Name of the current page. |
-| `app.get_scale()` | Scale factor (window width / screen width on desktop, `1.0` elsewhere). |
+| `app.get_scale()` | Scale factor: window width / screen width on desktop, the short screen side / 1080 on phones and tablets, `1.0` elsewhere. |
 | `app.get_font_scale()` | Scale used for text: like `get_scale()`, but never below `0.75`. |
-| `app.get_work_area()` | `(width, height)` of the body area in pixels. |
+| `app.get_work_area()` | `(width, height)` of the body area in pixels, without the status bar and notches. |
+| `app.is_mobile()` | `True` on Android and iOS. |
+| `app.is_compact()` | `True` when the window is narrower than 600 px (a phone in portrait). Use it to put fewer things side by side. |
 
 ---
 
@@ -135,6 +137,10 @@ Widths and heights in `tools` (`w`, `h`, `size`) are **percentages of the body w
 Text fields and dropdowns always have the same height: `h` percent of the work area if you pass it, otherwise a default that scales with the window. It never goes below 48 px, because Flutter cannot draw a dropdown lower than that. Sliders, switches, checkboxes and radio buttons scale with the window (down to half size), and clicking a label toggles its control. They are wrapped in a small row, but `value`, `on_change` and `update()` work as on the Flet control.
 
 Button text always stays on one line. When a button has a fixed `w` or `h`, its font shrinks just enough to fit instead of wrapping.
+
+On phones the app stays clear of the status bar and notches. The top bar title shrinks to fit next to the buttons (and ends with "..." if it still does not fit), and its buttons stay big enough to tap. On compact screens dialogs with a `w` are at least 88% wide.
+
+Percent sizes shrink with the screen, but a phone is too narrow for four tiles in a row. Use `tools.grid` or `app.is_compact()` to lay out fewer, wider things there.
 
 Helpers you can use with raw Flet controls:
 
@@ -200,6 +206,7 @@ All take `(app, text, w=None, h=None, font_size=16, icon=None, on_click=None)`.
 | --- | --- |
 | `row(app, *controls, align="center", w, h)` | Themed `ft.Row`. |
 | `column(app, *controls, align="start", w, h)` | Themed `ft.Column`. |
+| `grid(app, *controls, columns=4, compact_columns=2, align="center", w=100, spacing=2)` | Rows of equally wide cells (it sets the controls' widths). Compact screens get `compact_columns` per row. `spacing` is a percent of the width. |
 | `card(app, content=None, w, h, padding=None, bgcolor=None)` | Rounded surface with a border and soft shadow. |
 | `divider(app, margin=None, w=None, h=None)` | Horizontal line; `h` is its thickness (1 px by default). |
 | `dialog(app, title=None, content=None, actions=None, w, h, font_size)` | Themed `ft.AlertDialog`. Show it with `app.open_dialog(...)`. |

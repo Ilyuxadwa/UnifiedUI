@@ -19,8 +19,8 @@ class SettingsField:
     min_value: float = 0.0
     max_value: float = 1.0
     divisions: int | None = None
-    option_labels: dict[str, str] = field(default_factory=dict)    # option -> text shown in the dropdown
-    default: Any = None     # the value given in code, restored when all stored information is deleted
+    option_labels: dict[str, str] = field(default_factory=dict)
+    default: Any = None
 
     def __post_init__(self):
         self.default = self.value
@@ -39,7 +39,6 @@ class SettingsCategory:
     fields: list[SettingsField] = field(default_factory=list)
 
     def add_dropdown(self, id, label, value, options, on_change=None, labels=None):
-        # labels maps an option to the text shown for it, e.g. {"1/2": "50%"}
         self.fields.append(SettingsField(id, label, "dropdown", value, options, on_change, option_labels=labels or {}))
         return self
 

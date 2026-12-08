@@ -19,15 +19,17 @@ DEFAULT_FONT_SIZE = 16
 
 BUTTON_KINDS = ("main", "additional", "ok", "cancel")
 
-FIELD_HEIGHT = 56           # default height of text fields and dropdowns at full scale, in pixels
-FIELD_MIN_HEIGHT = 48       # Flutter's dropdown cannot be drawn lower than this, so fields never go below it
-FIELD_LINE_HEIGHT = 1.45    # one line of field text, as a multiple of the font size
+FIELD_HEIGHT = 56
+FIELD_MIN_HEIGHT = 48
+FIELD_LINE_HEIGHT = 1.45
 
-CHAR_WIDTH = 0.56           # average width of a button text character, as a multiple of the font size
-BUTTON_PADDING_X = 22       # horizontal button padding at full scale, the same as in the app theme
+CHAR_WIDTH = 0.56           
+BUTTON_PADDING_X = 22
 
-# Flutter draws these at a fixed size (with the app theme's compact density), in pixels
 SELECTION_SIZES = {"switch": (60, 40), "checkbox": (40, 40), "radio": (32, 32)}
+
+COMPACT_DIALOG_W = 88
+COMPACT_DIALOG_INSET = 12
 
 
 
@@ -50,7 +52,6 @@ def adapt_font(app, font_size):
 
 
 def adapt_px(app, pixels):
-    # fixed paddings and gaps follow the window size like everything else
     return pixels * app.get_scale()
 
 
@@ -70,7 +71,6 @@ def radius(app, factor=1.0):
 
 
 def kind_colors(app, kind):
-    # button kind -> (background, content color)
     t = app.theme
     return {
         "main": (t.button, t.primary),
@@ -127,8 +127,19 @@ def card(app, content=None, w=None, h=None, padding=None, bgcolor=None, **kwargs
     )
 
 
+def grid(app, *controls, columns=4, compact_columns=2, align="center", w=100, spacing=2, **kwargs):
+    count = compact_columns if app.is_compact() else columns
+    width = adapt_width(app, w)
+    gap = adapt_width(app, spacing)
+    cell = (width - gap * (count - 1)) / count
+    for control in controls:
+        control.width = cell
+    rows = [ft.Row(list(controls[i:i + count]), alignment=ALIGNMENTS[align], vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                   spacing=gap, width=width) for i in range(0, len(controls), count)]
+    return ft.Column(rows, spacing=gap, width=width, tight=True, **kwargs)
+
+
 def divider(app, margin=None, w=None, h=None):
-    # h is the line thickness as a percent of the work area height, 1 px by default
     return ft.Container(height=adapt_height(app, h) if h is not None else 1, width=adapt_width(app, w),
                         bgcolor=app.theme.outline, margin=margin)
 
@@ -184,7 +195,6 @@ def pill(app, text, color=None, icon=None, font_size=14, w=None, h=None, **kwarg
 # ---------- Buttons ----------
 
 def button_font(app, text, font_size, w, h, icon):
-    # the biggest font up to the scaled size that keeps the text on one line inside the button
     size = adapt_font(app, font_size)
     if w is not None:
         space = adapt_width(app, w) - 2 * adapt_px(app, BUTTON_PADDING_X) - (size * 1.25 + adapt_px(app, 8) if icon else 0)
@@ -226,7 +236,6 @@ def cancel_button(app, text, w=None, h=None, font_size=DEFAULT_FONT_SIZE, icon=N
 
 
 def icon_button(app, icon, kind="additional", on_click=None, w=None, h=None, tooltip=None, **kwargs):
-    # square button; its side is a percent of the work area width (w) or height (h)
     bgcolor, color = kind_colors(app, kind)
     side = adapt_width(app, w) if w is not None else adapt_height(app, h if h is not None else 8)
     return ft.IconButton(
@@ -247,19 +256,16 @@ def icon_button(app, icon, kind="additional", on_click=None, w=None, h=None, too
 # ---------- Inputs ----------
 
 def field_height(app, h=None):
-    # text fields and dropdowns share one height: h percent of the work area, or the scaled default
     target = adapt_height(app, h) if h is not None else adapt_px(app, FIELD_HEIGHT)
     return max(target, FIELD_MIN_HEIGHT)
 
 
 def field_padding(app, height, font_size):
-    # padding that makes a one-line field exactly `height` tall
     vertical = max((height - adapt_font(app, font_size) * FIELD_LINE_HEIGHT) / 2, 2)
     return ft.Padding.symmetric(horizontal=max(adapt_px(app, 20), 10), vertical=vertical)
 
 
 def input_border(app):
-    # shared look of text fields and dropdowns
     return dict(
         filled=True,
         fill_color=app.theme.entry,
@@ -276,7 +282,6 @@ def entry(app, label=None, w=None, h=None, font_size=DEFAULT_FONT_SIZE, **kwargs
         kwargs.setdefault(key, value)
     kwargs.setdefault("dense", True)
     if not kwargs.get("multiline") and not kwargs.get("fit_parent_size"):
-        # a one-line field ignores its height, so the padding sets it to the shared field height
         kwargs.setdefault("content_padding", field_padding(app, field_height(app, h), font_size))
         h = None
     else:
@@ -324,7 +329,6 @@ def dropdown(app, options, label=None, w=None, h=None, font_size=DEFAULT_FONT_SI
 
 
 class SliderControl(ft.Container):
-    # a slider in a box that sets its height; value, on_change and update() work as on the slider
 
     @property
     def core(self):
@@ -340,17 +344,16 @@ class SliderControl(ft.Container):
 
 
 def slider(app, w=None, h=None, **kwargs):
-    # h sets the slider's height; its track and thumb grow with it
     core = ft.Slider(
         active_color=app.theme.accent,
         inactive_color=alpha(app.theme.primary, 0.12),
         thumb_color=app.theme.accent,
-        year_2023=False,    # the newer slider reads its track height and thumb size from the theme, so it can scale
+        year_2023=False,
         width=adapt_width(app, w),
         **kwargs,
     )
     if h is None:
-        return SliderControl(content=core)      # sized by the app theme, which follows the window
+        return SliderControl(content=core)
 
     height = adapt_height(app, h)
     thumb = height * 0.6
@@ -358,15 +361,12 @@ def slider(app, w=None, h=None, **kwargs):
         active_track_color=app.theme.accent, inactive_track_color=alpha(app.theme.primary, 0.12), thumb_color=app.theme.accent,
         track_height=max(height * 0.25, 2), thumb_size=ft.Size(thumb, thumb), track_gap=0, overlay_color=alpha(app.theme.accent, 0.12),
         padding=ft.Padding.symmetric(horizontal=thumb / 2))
-    # the slider reads these sizes from a theme, so give it the app's theme with its own slider sizes
     base = app.page.theme if app.page and app.page.theme else ft.Theme()
     theme = dataclasses.replace(base, slider_theme=sizes)
     return SliderControl(content=core, height=height, theme=theme, dark_theme=theme, alignment=ft.Alignment(0, 0))
 
 
 class SelectionControl(ft.Row):
-    # a switch, checkbox or radio drawn at the window scale, with an optional clickable label;
-    # value, on_change and update() work as on the wrapped control
 
     @property
     def core(self):
@@ -382,7 +382,6 @@ class SelectionControl(ft.Row):
 
 
 def fire(handler, control):
-    # calls an on_change handler the way Flet does, with or without the event argument
     if handler is None:
         return
     try:
@@ -395,17 +394,15 @@ def fire(handler, control):
 
 
 def selection_control(app, kind, core, label=None, w=None, h=None, font_size=DEFAULT_FONT_SIZE, on_label_click=None):
-    # h is the height of the drawn control, w the width of the whole control including its label
     width, height = SELECTION_SIZES[kind]
     if h is not None:
         k = adapt_height(app, h) / height
     elif w is not None and not label:
         k = adapt_width(app, w) / width
     else:
-        k = min(max(app.get_scale(), 0.5), 1.5)     # follows the window like the rest of the layout
+        k = min(max(app.get_scale(), 0.5), 1.5)
     core.left, core.top = 0, 0
     core.scale = ft.Scale(scale=k, alignment=ft.Alignment(-1, -1))
-    # the stack takes the scaled size, so the layout shrinks together with the drawn control
     box = ft.Stack([core], width=width * k, height=height * k, clip_behavior=ft.ClipBehavior.NONE)
     controls = [box]
     spacing = adapt_px(app, 10)
@@ -458,7 +455,7 @@ def radio_group(app, *radios, w=None, h=None, **kwargs):
     group = ft.RadioGroup(content=ft.Column(controls=list(radios), width=adapt_width(app, w), height=adapt_height(app, h)), **kwargs)
     for item in radios:
         if isinstance(item, SelectionControl):
-            item.group = group      # lets a click on the radio's label select it
+            item.group = group
     return group
 
 
@@ -494,13 +491,12 @@ def progress_bar(app, w=None, h=None, color=None, **kwargs):
         border_radius=999,
         width=adapt_width(app, w),
         bar_height=adapt_height(app, h),
-        year_2023=True,     # one continuous bar, without the gap and stop dot of the newer style
+        year_2023=True,
         **kwargs,
     )
 
 
 def progress_ring(app, size=None, color=None, w=None, h=None, **kwargs):
-    # size is a percent of the work area width for both sides; w and h set the sides separately
     return ft.ProgressRing(
         color=color or app.theme.accent,
         bgcolor=alpha(app.theme.primary, 0.1),
@@ -516,6 +512,9 @@ def progress_ring(app, size=None, color=None, w=None, h=None, **kwargs):
 # ---------- Dialogs ----------
 
 def dialog(app, title=None, content=None, actions=None, w=None, h=None, font_size=DEFAULT_FONT_SIZE, **kwargs):
+    if app.is_compact():
+        w = max(w, COMPACT_DIALOG_W) if w is not None else None
+        kwargs.setdefault("inset_padding", ft.Padding.symmetric(horizontal=COMPACT_DIALOG_INSET, vertical=COMPACT_DIALOG_INSET * 2))
     return ft.AlertDialog(
         bgcolor=app.theme.additional_color,
         shape=ft.RoundedRectangleBorder(radius=radius(app, 1.5)),
@@ -565,7 +564,6 @@ class Table:
 
 
     def add_row(self, *values, color=None):
-        # values may be plain values or ready controls (e.g. tools.pill)
         if color is None:
             color = alpha(self.app.theme.primary, 0.03) if len(self.rows) % 2 else ft.Colors.TRANSPARENT
         cells = [ft.DataCell(v if isinstance(v, ft.Control) else primary_text(self.app, str(v), self.font_size)) for v in values]

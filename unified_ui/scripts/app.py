@@ -24,18 +24,24 @@ TOP_BAR_TITLE_SIZE = 36
 DIVIDER_HEIGHT = 1
 DIVIDER_MARGIN = 12
 FOOTER_HEIGHT = 40
+FOOTER_FONT_SIZE = 16
 BODY_PADDING_X = 16
 BODY_PADDING_Y = 12
-MIN_FONT_SCALE = 0.75       # text never shrinks below 3/4 of its size, so small windows stay readable
+MIN_FONT_SCALE = 0.75
+MOBILE_REFERENCE_SIDE = 1080
+COMPACT_WIDTH = 600
+MIN_TOUCH_SIZE = 44
+TITLE_CHAR_WIDTH = 0.62
+MIN_TITLE_SIZE = 14
 
-SIZE_LABELS = {      # window size -> text shown in the settings
+SIZE_LABELS = {
     "full": "100% Full Screen",
     "full window": "100% Windowed",
     "1/2": "50%",
     "1/4": "25%",
 }
 
-LOG_STYLES = {      # log type -> (theme color attribute, icon)
+LOG_STYLES = {
     "INFO": ("info_color", ft.Icons.INFO_OUTLINE_ROUNDED),
     "WARNING": ("warning_color", ft.Icons.WARNING_AMBER_ROUNDED),
     "ERROR": ("error_color", ft.Icons.ERROR_OUTLINE_ROUNDED),
@@ -46,7 +52,6 @@ LOG_STYLES = {      # log type -> (theme color attribute, icon)
 
 
 def matching_option(value, options):
-    # the option equal to value, ignoring spaces and case, or None when there is none
     wanted = str(value).replace(" ", "").lower()
     for option in options:
         if str(option).replace(" ", "").lower() == wanted:
@@ -73,7 +78,7 @@ class App:
         self.initialized: bool = False
         self.allow_deleting: bool = False
         self.icon: str | None = None
-        self.logo: bytes | None = None      # image shown before the title in the top bar
+        self.logo: bytes | None = None
         self.ui_builder = None
         self.pages: dict = {}
         self.top_bar_controls: list = []
@@ -145,7 +150,7 @@ class App:
 
         self.initialized = True
 
-        self.apply_flet_theme()     # after the window got its final size, the theme's sizes depend on it
+        self.apply_flet_theme()
         self.app_ui()
 
         self.page.window.disabled = False
@@ -234,7 +239,6 @@ class App:
 
 
     def font_sources(self):
-        # a desktop client reads the bundled fonts by path; a browser can only fetch them from the assets dir
         fonts = bundled_fonts()
         if self.page.web:
             return {family: "fonts/" + os.path.basename(path) for family, path in fonts.items()}
@@ -286,7 +290,6 @@ class App:
                 active_track_color=t.accent, inactive_track_color=a(t.primary, 0.12), thumb_color=t.accent,
                 track_height=max(8 * s, 3), thumb_size=ft.Size(max(22 * s, 10), max(22 * s, 10)), track_gap=0,
                 overlay_color=a(t.accent, 0.12)),
-            # no 48px minimum tap area, so dropdowns and icon buttons can be as small as text fields in small windows
             visual_density=ft.VisualDensity.COMPACT,
             material_tap_target_size=ft.MaterialTapTargetSize.SHRINK_WRAP,
             popup_menu_theme=ft.PopupMenuTheme(color=t.additional_color, shape=ft.RoundedRectangleBorder(radius=tools.radius(self))),
@@ -333,9 +336,40 @@ class App:
 
     def top_bar_height(self):
         s = self.get_scale()
-        # tall enough for the buttons and for the title, whose font stops shrinking before the layout does
-        content = max(TOP_BAR_ICON_SIZE * s, tools.adapt_font(self, TOP_BAR_TITLE_SIZE) * 1.3)
+        content = max(self.top_bar_button_size(), tools.adapt_font(self, TOP_BAR_TITLE_SIZE) * 1.3)
         return int(TOP_BAR_PADDING * 2 * s + content)
+
+
+    def footer_height(self):
+        s = self.get_scale()
+        return max(FOOTER_HEIGHT * s, tools.adapt_font(self, FOOTER_FONT_SIZE) * 1.4 + 10 * s)
+
+
+    def top_bar_button_size(self):
+        side = TOP_BAR_ICON_SIZE * self.get_scale()
+        if self.is_mobile():
+            side = max(side, MIN_TOUCH_SIZE)
+        return int(side)
+
+
+    def top_bar_title_size(self):
+        size = tools.adapt_font(self, TOP_BAR_TITLE_SIZE)
+        if self.page and self.page.width and self.title:
+            s = self.get_scale()
+            side = self.top_bar_button_size()
+            buttons = len(self.top_bar_controls) + 2
+            space = self.page.width - self.safe_insets()[0] - TOP_BAR_PADDING * 3 * s - buttons * (side + 10 * s)
+            if self.logo:
+                space -= side + 14 * s
+            size = min(size, space / (len(self.title) * TITLE_CHAR_WIDTH))
+        return max(size, MIN_TITLE_SIZE)
+
+
+    def safe_insets(self):
+        padding = getattr(getattr(self.page, "media", None), "padding", None)
+        if padding is None or not self.is_mobile():
+            return 0, 0
+        return (padding.left or 0) + (padding.right or 0), (padding.top or 0) + (padding.bottom or 0)
 
 
     def app_ui(self):
@@ -352,12 +386,16 @@ class App:
         title = [ft.Text(
             self.title,
             color=t.primary,
-            size=tools.adapt_font(self, TOP_BAR_TITLE_SIZE),
+            size=self.top_bar_title_size(),
             weight=ft.FontWeight.W_800,
             font_family=t.font_family,
+            max_lines=1,
+            no_wrap=True,
+            overflow=ft.TextOverflow.ELLIPSIS,
+            expand=True,
         )]
         if self.logo:
-            logo_size = int(TOP_BAR_ICON_SIZE * s)
+            logo_size = self.top_bar_button_size()
             title.insert(0, ft.Image(src=self.logo, width=logo_size, height=logo_size, border_radius=logo_size * 0.28))
 
         chrome = ft.Column(
@@ -371,7 +409,7 @@ class App:
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         controls=[
-                            ft.Row(title, spacing=int(14 * s), vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                            ft.Row(title, spacing=int(14 * s), vertical_alignment=ft.CrossAxisAlignment.CENTER, expand=True),
                             self.top_bar_row
                         ]
                     )
@@ -383,13 +421,13 @@ class App:
                 ),
                 self.body,
                 ft.Container(
-                    height=FOOTER_HEIGHT * s,
+                    height=self.footer_height(),
                     padding=ft.Padding.only(right=20 * s, bottom=10 * s),
                     alignment=ft.Alignment(1, 1),
                     content=ft.Text(
                         f"v{self.version}",
                         color=tools.alpha(t.secondary, 0.6),
-                        size=tools.adapt_font(self, 16),
+                        size=tools.adapt_font(self, FOOTER_FONT_SIZE),
                         weight=ft.FontWeight.W_600,
                         font_family=t.mono_font_family,
                     )
@@ -397,26 +435,24 @@ class App:
             ]
         )
 
-        # soft diagonal gradient with an accent glow in the top right corner
         return self.page.add(ft.Container(
             expand=True,
             gradient=ft.LinearGradient(begin=ft.Alignment(-1, -1), end=ft.Alignment(1, 1), colors=[t.background_2, t.background, t.background]),
             content=ft.Container(
                 expand=True,
                 gradient=ft.RadialGradient(center=ft.Alignment(1, -1), radius=1.2, colors=[tools.alpha(t.accent, 0.1), tools.alpha(t.accent, 0)]),
-                content=chrome,
+                content=ft.SafeArea(content=chrome, expand=True),
             ),
         ))
 
 
     def top_button(self, icon, color, tooltip, on_click):
-        s = self.get_scale()
-        side = int(TOP_BAR_ICON_SIZE * s)
+        side = self.top_bar_button_size()
         return ft.IconButton(
             icon=icon,
             icon_color=color,
             icon_size=side * 0.55,
-            padding=0,      # the default padding pushes the icon off centre in small windows
+            padding=0, 
             width=side,
             height=side,
             bgcolor=tools.alpha(self.theme.primary, 0.05),
@@ -493,7 +529,7 @@ class App:
             for f in self.settings.fields:
                 val = await self.load(f.id)
                 if val is not None and f.type == "dropdown":
-                    val = matching_option(val, f.options)   # a value saved by an older version may not be an option anymore
+                    val = matching_option(val, f.options)
                 if val is not None:
                     f.value = val
                     if f.on_change:
@@ -528,14 +564,13 @@ class App:
         if self.allow_deleting:
             keys = list(self.saved_keys)
             if self.settings:
-                keys += [f.id for f in self.settings.fields]     # the settings go too, so the next start uses the defaults
+                keys += [f.id for f in self.settings.fields]
             for key in keys:
                 await ft.SharedPreferences().remove(f"{self.title}.{key}")
             if self.settings:
                 for f in self.settings.fields:
-                    f.reset()       # the running app forgets the stored values too
+                    f.reset()
             if self.page.web:
-                # a browser tab cannot be closed by the app, so show the app again with the defaults
                 self.page.pop_dialog()
                 self.page.controls.clear()
                 await self.build(self.page)
@@ -551,7 +586,6 @@ class App:
         return self
 
     def set_theme(self, name: str):
-        # default theme of the app; a theme the user picked in the settings still wins
         self.theme = get_theme(name)
         return self
 
@@ -660,20 +694,31 @@ class App:
         return self
     
     def get_scale(self):
-        if self.page and self.page.width and self.page.platform in DESKTOP_PLATFORMS:
+        if not (self.page and self.page.width and self.page.height):
+            return 1.0
+        if self.page.platform in DESKTOP_PLATFORMS:
             if self.screen_width is None:
                 self.screen_width = utils.get_screen_resolution()[0]
             return self.page.width / self.screen_width
+        if self.is_mobile():
+            return min(self.page.width, self.page.height) / MOBILE_REFERENCE_SIDE
         return 1.0
 
     def get_font_scale(self):
         return max(self.get_scale(), MIN_FONT_SCALE)
 
+    def is_mobile(self):
+        return bool(self.page) and self.page.platform in MOBILE_PLATFORMS
+
+    def is_compact(self):
+        return bool(self.page and self.page.width) and self.page.width < COMPACT_WIDTH
+
     def get_work_area(self) -> tuple[int, int]:
         s = self.get_scale()
         if self.page and self.page.width:
-            chrome_h = self.top_bar_height() + DIVIDER_HEIGHT + (DIVIDER_MARGIN + FOOTER_HEIGHT) * s
-            return self.page.width - BODY_PADDING_X * 2, self.page.height - chrome_h - BODY_PADDING_Y * 2
+            inset_w, inset_h = self.safe_insets()
+            chrome_h = self.top_bar_height() + DIVIDER_HEIGHT + DIVIDER_MARGIN * s + self.footer_height() + inset_h
+            return self.page.width - inset_w - BODY_PADDING_X * 2, self.page.height - chrome_h - BODY_PADDING_Y * 2
         else:
             return utils.get_screen_resolution()
         

@@ -7,7 +7,7 @@ def get_screen_resolution() -> tuple[int, int]:
         try:
             import ctypes
             user32 = ctypes.windll.user32
-            return user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)  # SM_CXSCREEN, SM_CYSCREEN
+            return user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
         except Exception:
             pass
 
@@ -49,7 +49,7 @@ def get_visible_window_bounds(title: str):
             return None
 
         rect = ctypes.wintypes.RECT()
-        ctypes.windll.dwmapi.DwmGetWindowAttribute(hwnd, 9, ctypes.byref(rect), ctypes.sizeof(rect))  # DWMWA_EXTENDED_FRAME_BOUNDS = 9
+        ctypes.windll.dwmapi.DwmGetWindowAttribute(hwnd, 9, ctypes.byref(rect), ctypes.sizeof(rect))
         k = 96 / user32.GetDpiForWindow(hwnd)
         return round(rect.left * k), round(rect.top * k), round((rect.right - rect.left) * k), round((rect.bottom - rect.top) * k)
     except Exception:
