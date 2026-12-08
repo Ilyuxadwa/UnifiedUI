@@ -2,12 +2,21 @@ import platform
 
 
 
+def dpi_factor() -> float:
+    try:
+        import ctypes
+        return 96 / ctypes.windll.user32.GetDpiForSystem()
+    except Exception:
+        return 1.0
+
+
 def get_screen_resolution() -> tuple[int, int]:
     if platform.system() == "Windows":
         try:
             import ctypes
             user32 = ctypes.windll.user32
-            return user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
+            k = dpi_factor()
+            return round(user32.GetSystemMetrics(0) * k), round(user32.GetSystemMetrics(1) * k)
         except Exception:
             pass
 
@@ -29,8 +38,9 @@ def get_work_area():
         try:
             import ctypes, ctypes.wintypes
             rect = ctypes.wintypes.RECT()
-            ctypes.windll.user32.SystemParametersInfoW(48, 0, ctypes.byref(rect), 0)  # SPI_GETWORKAREA = 48
-            return rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top
+            ctypes.windll.user32.SystemParametersInfoW(48, 0, ctypes.byref(rect), 0)
+            k = dpi_factor()
+            return round(rect.left * k), round(rect.top * k), round((rect.right - rect.left) * k), round((rect.bottom - rect.top) * k)
         except Exception:
             pass
 

@@ -133,7 +133,6 @@ class Settings:
 
     @property
     def fields(self) -> list[SettingsField]:
-        """Flat view of every field across all categories."""
         return [f for cat in self.categories for f in cat.fields]
 
     def get(self, id: str) -> Any:
