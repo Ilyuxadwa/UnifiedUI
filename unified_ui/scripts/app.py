@@ -37,8 +37,8 @@ MIN_TITLE_SIZE = 14
 SIZE_LABELS = {
     "full": "100% Full Screen",
     "full window": "100% Windowed",
-    "1/2": "50%",
-    "1/4": "25%",
+    "50%": "50%",
+    "25%": "25%",
     "phone portrait": "Phone Portrait",
     "phone landscape": "Phone Landscape",
     "tablet portrait": "Tablet Portrait",
@@ -54,6 +54,8 @@ SIZE_SHAPES = {
     "square": (1, 1),
 }
 SHAPE_FILL = 0.85
+
+SIZE_ALIASES = {"1/2": "50%", "1/4": "25%"}
 
 LOG_STYLES = {
     "INFO": ("info_color", ft.Icons.INFO_OUTLINE_ROUNDED),
@@ -209,7 +211,7 @@ class App:
             await self.fit_visible_bounds(width, height)
             await window.center()
         else:
-            divisor = 1.5 if self.size == "1/2" else 2.0
+            divisor = 1.5 if self.size == "50%" else 2.0
             self.set_window_bounds(int(screen_w / divisor), int(screen_h / divisor))
             await self.fit_visible_bounds(int(screen_w / divisor), int(screen_h / divisor))
             await window.center()
@@ -551,6 +553,8 @@ class App:
         if self.settings:
             for f in self.settings.fields:
                 val = await self.load(f.id)
+                if f.id == "size":
+                    val = SIZE_ALIASES.get(val, val)
                 if val is not None and f.type == "dropdown":
                     val = matching_option(val, f.options)
                 if val is not None:
@@ -624,6 +628,7 @@ class App:
         return self
 
     def set_size(self, size: str):
+        size = SIZE_ALIASES.get(size, size)
         if size not in SIZE_LABELS:
             raise ValueError(f"Invalid size '{size}'. Use one of: {', '.join(repr(s) for s in SIZE_LABELS)}.")
         self.size = size
