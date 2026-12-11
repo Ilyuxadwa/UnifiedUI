@@ -39,7 +39,21 @@ SIZE_LABELS = {
     "full window": "100% Windowed",
     "1/2": "50%",
     "1/4": "25%",
+    "phone portrait": "Phone Portrait",
+    "phone landscape": "Phone Landscape",
+    "tablet portrait": "Tablet Portrait",
+    "tablet landscape": "Tablet Landscape",
+    "square": "Square",
 }
+
+SIZE_SHAPES = {
+    "phone portrait": (9, 19.5),
+    "phone landscape": (19.5, 9),
+    "tablet portrait": (3, 4),
+    "tablet landscape": (4, 3),
+    "square": (1, 1),
+}
+SHAPE_FILL = 0.85
 
 LOG_STYLES = {
     "INFO": ("info_color", ft.Icons.INFO_OUTLINE_ROUNDED),
@@ -74,6 +88,7 @@ class App:
         self.title: str = ""
         self.size: str = "full"
         self.screen_width: int | None = None
+        self.screen_height: int | None = None
         self.fixed_size: bool = False
         self.initialized: bool = False
         self.allow_deleting: bool = False
@@ -185,6 +200,14 @@ class App:
         elif self.size == "full window":
             self.set_window_bounds(area_w, area_h, area_left, area_top)
             await self.fit_visible_bounds(area_w, area_h, area_left, area_top)
+        elif self.size in SIZE_SHAPES:
+            ratio_w, ratio_h = SIZE_SHAPES[self.size]
+            long_side = min(area_w, area_h) * SHAPE_FILL
+            unit = long_side / max(ratio_w, ratio_h)
+            width, height = int(ratio_w * unit), int(ratio_h * unit)
+            self.set_window_bounds(width, height)
+            await self.fit_visible_bounds(width, height)
+            await window.center()
         else:
             divisor = 1.5 if self.size == "1/2" else 2.0
             self.set_window_bounds(int(screen_w / divisor), int(screen_h / divisor))
@@ -601,8 +624,8 @@ class App:
         return self
 
     def set_size(self, size: str):
-        if size not in ("full", "full window", "1/2", "1/4"):
-            raise ValueError(f"Invalid size '{size}'. Use 'full', 'full window', '1/2' or '1/4'.")
+        if size not in SIZE_LABELS:
+            raise ValueError(f"Invalid size '{size}'. Use one of: {', '.join(repr(s) for s in SIZE_LABELS)}.")
         self.size = size
         return self
     
@@ -698,7 +721,9 @@ class App:
             return 1.0
         if self.page.platform in DESKTOP_PLATFORMS:
             if self.screen_width is None:
-                self.screen_width = utils.get_screen_resolution()[0]
+                self.screen_width, self.screen_height = utils.get_screen_resolution()
+            if self.size in SIZE_SHAPES and not self.page.web:
+                return min(self.page.width, self.page.height) / min(self.screen_width, self.screen_height)
             return self.page.width / self.screen_width
         if self.is_mobile():
             return min(self.page.width, self.page.height) / MOBILE_REFERENCE_SIDE
