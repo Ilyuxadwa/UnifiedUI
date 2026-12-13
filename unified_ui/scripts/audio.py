@@ -1,20 +1,55 @@
+import os
+
 import flet as ft
 import flet_audio as fta
 
+from .utils import asset_dir
+
+
+
+SOUNDS_DIR = asset_dir("sounds")
+SOUND_EXTENSIONS = (".mp3", ".wav", ".ogg", ".m4a", ".aac", ".flac")
+
+
 
 class AudioController:
+
+    # ---------- Setup ----------
+
     def __init__(self, page: ft.Page, volume: float = 1.0, muted: bool = False):
         self.page = page
         self.volume = volume
         self.muted = muted
+
         self.sounds: dict[str, fta.Audio] = {}
+        self.aliases: dict[str, list[str]] = {}
         self.pending: set[str] = set()
         self.ready_callback = None
 
+        self.load_folder()
+
+
+    def load_folder(self):
+        if not os.path.isdir(SOUNDS_DIR):
+            return
+
+        for root, dirs, files in os.walk(SOUNDS_DIR):
+            dirs.sort()
+            for file_name in sorted(files):
+                stem, extension = os.path.splitext(file_name)
+                if extension.lower() not in SOUND_EXTENSIONS:
+                    continue
+                src = os.path.relpath(os.path.join(root, file_name), SOUNDS_DIR).replace(os.sep, "/")
+                name = os.path.splitext(src)[0]
+                self.add_sound(name, src)
+                if name != stem:
+                    self.aliases.setdefault(stem, []).append(name)
+
 
     def add_sound(self, name: str, src: str, volume: float | None = None, loop: bool = False):
+        old = self.sounds.get(name)
         audio = fta.Audio(
-            src="assets/sounds/" + src,
+            src=SOUNDS_DIR + "/" + src,
             autoplay=False,
             volume=volume if volume is not None else self.volume,
             release_mode=fta.ReleaseMode.LOOP if loop else fta.ReleaseMode.STOP,
@@ -30,6 +65,7 @@ class AudioController:
         audio.on_loaded = on_loaded
 
         async def mount():
+            self.page.services[:] = [service for service in self.page.services if service is not old]
             self.page.services.append(audio)
             self.page.update()
 
@@ -41,6 +77,29 @@ class AudioController:
         if not self.pending:
             callback()
 
+
+
+    # ---------- Lookup ----------
+
+    def get_sound(self, name: str) -> fta.Audio:
+        audio = self.sounds.get(name)
+        if audio is not None:
+            return audio
+
+        matches = self.aliases.get(name, [])
+        if len(matches) == 1:
+            return self.sounds[matches[0]]
+        if matches:
+            raise KeyError(f"Sound name '{name}' is ambiguous, use one of: {', '.join(matches)}")
+        raise KeyError(f"No sound named '{name}' in '{SOUNDS_DIR}'")
+
+
+    def sound_names(self) -> list[str]:
+        return list(self.sounds)
+
+
+
+    # ---------- Volume ----------
 
     def set_volume(self, value: float):
         self.volume = max(0.0, min(1.0, value))
@@ -67,23 +126,19 @@ class AudioController:
         return self.muted
 
 
+
+    # ---------- Playback ----------
+
     def play(self, name: str):
-        if self.muted:
-            return
-
-        audio = self.sounds.get(name)
-        if audio is None:
-            return
-
-        self.page.run_task(audio.play)
+        audio = self.get_sound(name)
+        if not self.muted:
+            self.page.run_task(audio.play)
 
 
     def stop(self, name: str):
-        audio = self.sounds.get(name)
-        if audio:
-            self.page.run_task(audio.stop)
+        self.page.run_task(self.get_sound(name).stop)
 
 
     def stop_all(self):
-        for name in self.sounds:
-            self.stop(name)
+        for audio in self.sounds.values():
+            self.page.run_task(audio.stop)

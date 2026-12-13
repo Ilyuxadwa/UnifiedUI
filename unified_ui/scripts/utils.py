@@ -1,6 +1,27 @@
+import json
 import platform
+from importlib.resources import files
 
 
+
+# ---------- Config ----------
+
+def load_config(name: str):
+    return json.loads(files("unified_ui.config").joinpath(name).read_text(encoding="utf-8"))
+
+
+asset_dirs = load_config("paths.json")
+
+
+def asset_dir(name: str) -> str:
+    path = asset_dirs.get(name)
+    if path is None:
+        raise KeyError(f"No asset folder configured for '{name}'")
+    return path
+
+
+
+# ---------- Screen ----------
 
 def dpi_factor() -> float:
     try:
