@@ -31,6 +31,8 @@ SELECTION_SIZES = {"switch": (60, 40), "checkbox": (40, 40), "radio": (32, 32)}
 COMPACT_DIALOG_W = 88
 COMPACT_DIALOG_INSET = 12
 
+KIND_SOUNDS = {"ok": "confirm", "cancel": "cancel"}
+
 
 
 # ---------- Adapters ----------
@@ -57,6 +59,35 @@ def adapt_px(app, pixels):
 
 def text_style(app, font_size, color, **kwargs):
     return ft.TextStyle(color=color, font_family=app.theme.font_family, size=adapt_font(app, font_size), **kwargs)
+
+
+
+# ---------- Sounds ----------
+
+def call_handler(handler, e):
+    if handler is None:
+        return None
+    try:
+        takes_event = len(inspect.signature(handler).parameters) > 0
+    except (TypeError, ValueError):
+        takes_event = True
+    return handler(e) if takes_event else handler()
+
+
+def with_sound(app, sound, handler=None):
+    def sound_name():
+        return sound() if callable(sound) else sound
+
+    if inspect.iscoroutinefunction(handler):
+        async def play_then_await(e):
+            app.play_ui_sound(sound_name())
+            return await call_handler(handler, e)
+        return play_then_await
+
+    def play_then_call(e):
+        app.play_ui_sound(sound_name())
+        return call_handler(handler, e)
+    return play_then_call
 
 
 
@@ -204,7 +235,7 @@ def button_font(app, text, font_size, w, h, icon):
     return max(size, 6)
 
 
-def button(app, text, bgcolor, color, w, h, font_size, icon, on_click, **kwargs):
+def button(app, text, bgcolor, color, w, h, font_size, icon, on_click, sound="click", **kwargs):
     size = button_font(app, text, font_size, w, h, icon)
     return ft.Button(
         content=ft.Text(text, color=color, size=size, font_family=app.theme.font_family, weight=ft.FontWeight.W_600,
@@ -214,7 +245,7 @@ def button(app, text, bgcolor, color, w, h, font_size, icon, on_click, **kwargs)
         color=color,
         width=adapt_width(app, w),
         height=adapt_height(app, h),
-        on_click=on_click,
+        on_click=with_sound(app, sound, on_click) if on_click is not None else None,
         **kwargs,
     )
 
@@ -228,11 +259,11 @@ def additional_button(app, text, w=None, h=None, font_size=DEFAULT_FONT_SIZE, ic
 
 
 def ok_button(app, text, w=None, h=None, font_size=DEFAULT_FONT_SIZE, icon=None, on_click=None, **kwargs):
-    return button(app, text, app.theme.ok_button, app.theme.background, w, h, font_size, icon, on_click, **kwargs)
+    return button(app, text, app.theme.ok_button, app.theme.background, w, h, font_size, icon, on_click, "confirm", **kwargs)
 
 
 def cancel_button(app, text, w=None, h=None, font_size=DEFAULT_FONT_SIZE, icon=None, on_click=None, **kwargs):
-    return button(app, text, app.theme.cancel_button, app.theme.background, w, h, font_size, icon, on_click, **kwargs)
+    return button(app, text, app.theme.cancel_button, app.theme.background, w, h, font_size, icon, on_click, "cancel", **kwargs)
 
 
 def icon_button(app, icon, kind="additional", on_click=None, w=None, h=None, tooltip=None, **kwargs):
@@ -247,7 +278,7 @@ def icon_button(app, icon, kind="additional", on_click=None, w=None, h=None, too
         height=side,
         tooltip=tooltip,
         style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=side * 0.3)),
-        on_click=on_click,
+        on_click=with_sound(app, KIND_SOUNDS.get(kind, "tap"), on_click) if on_click is not None else None,
         **kwargs,
     )
 
@@ -313,6 +344,7 @@ def dropdown(app, options, label=None, w=None, h=None, font_size=DEFAULT_FONT_SI
     arrow = adapt_font(app, 22)
     kwargs.setdefault("trailing_icon", ft.Icon(ft.Icons.KEYBOARD_ARROW_DOWN_ROUNDED, size=arrow, color=app.theme.secondary))
     kwargs.setdefault("selected_trailing_icon", ft.Icon(ft.Icons.KEYBOARD_ARROW_UP_ROUNDED, size=arrow, color=app.theme.accent))
+    kwargs["on_select"] = with_sound(app, "select", kwargs.get("on_select"))
     return ft.Dropdown(
         options=[doption(app, o, font_size=font_size) if isinstance(o, str) else o for o in options],
         label=label,
@@ -344,6 +376,7 @@ class SliderControl(ft.Container):
 
 
 def slider(app, w=None, h=None, **kwargs):
+    kwargs["on_change_end"] = with_sound(app, "slide", kwargs.get("on_change_end"))
     core = ft.Slider(
         active_color=app.theme.accent,
         inactive_color=alpha(app.theme.primary, 0.12),
@@ -422,6 +455,7 @@ def checkbox(app, label=None, w=None, h=None, font_size=DEFAULT_FONT_SIZE, **kwa
         shape=ft.RoundedRectangleBorder(radius=6),
         **kwargs,
     )
+    core.on_change = with_sound(app, lambda: "toggle_on" if core.value else "toggle_off", core.on_change)
 
     def toggle(e):
         if not core.disabled:
@@ -452,6 +486,7 @@ def radio(app, label=None, value=None, w=None, h=None, font_size=DEFAULT_FONT_SI
 
 
 def radio_group(app, *radios, w=None, h=None, **kwargs):
+    kwargs["on_change"] = with_sound(app, "select", kwargs.get("on_change"))
     group = ft.RadioGroup(content=ft.Column(controls=list(radios), width=adapt_width(app, w), height=adapt_height(app, h)), **kwargs)
     for item in radios:
         if isinstance(item, SelectionControl):
@@ -471,6 +506,7 @@ def switch(app, label=None, w=None, h=None, font_size=DEFAULT_FONT_SIZE, **kwarg
         splash_radius=2,
         **kwargs,
     )
+    core.on_change = with_sound(app, lambda: "toggle_on" if core.value else "toggle_off", core.on_change)
 
     def toggle(e):
         if not core.disabled:

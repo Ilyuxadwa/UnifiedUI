@@ -2,3 +2,4 @@ include unified_ui/themes/*.json
 include unified_ui/fonts/*.ttf
 include unified_ui/fonts/*.txt
 include unified_ui/config/*.json
+include unified_ui/sounds/*.wav

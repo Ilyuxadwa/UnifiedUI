@@ -7,6 +7,7 @@ import flet as ft
 from .theme import get_theme, available_themes, bundled_fonts, Theme
 from .logger import Logger
 from .settings import Settings, SettingsField
+from .ui_sounds import UISounds
 from . import utils
 from . import tools
 
@@ -103,6 +104,7 @@ class App:
         self.current_page: str | None = None
         self.on_ready = None
         self.on_ready_async = None
+        self.ui_sounds = UISounds()
 
 
     def run(self, title: str = ""):
@@ -112,6 +114,7 @@ class App:
 
     async def build(self, page: ft.Page):
         self.page = page
+        self.ui_sounds.attach(page)
         self.page.window.disabled = True
         self.page.update()
 
@@ -128,6 +131,13 @@ class App:
                 value=self.theme.name,
                 options=available_themes(),
                 on_change=lambda val: self.change_theme(val)
+            ))
+            system.fields.insert(1, SettingsField(
+                id="ui_sounds",
+                label="UI sounds",
+                type="toggle",
+                value=self.ui_sounds.enabled,
+                on_change=lambda val: self.set_ui_sounds(val)
             ))
 
             if not self.fixed_size and self.page.platform in DESKTOP_PLATFORMS:
@@ -471,7 +481,7 @@ class App:
         ))
 
 
-    def top_button(self, icon, color, tooltip, on_click):
+    def top_button(self, icon, color, tooltip, on_click, sound="open"):
         side = self.top_bar_button_size()
         return ft.IconButton(
             icon=icon,
@@ -484,7 +494,7 @@ class App:
             tooltip=tooltip,
             style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=side * 0.3), padding=0, alignment=ft.Alignment(0, 0),
                                  side=ft.BorderSide(self.theme.outline_width, self.theme.outline)),
-            on_click=on_click,
+            on_click=tools.with_sound(self, sound, on_click),
         )
 
 
@@ -510,7 +520,7 @@ class App:
 
         if self.size in ("full", "full window") and self.page.platform in DESKTOP_PLATFORMS and not self.page.web:
             right_controls.append(self.top_button(ft.Icons.CLOSE_ROUNDED, self.theme.cancel_button, "Close",
-                                                  lambda e: self.page.run_task(self.page.window.close)))
+                                                  lambda e: self.page.run_task(self.page.window.close), sound="cancel"))
 
         return right_controls
 
@@ -663,6 +673,10 @@ class App:
         self.allow_deleting = True
         return self
 
+    def set_ui_sounds(self, enabled: bool):
+        self.ui_sounds.enabled = bool(enabled)
+        return self
+
 
 
     #=====- UI Building -=====#
@@ -754,6 +768,9 @@ class App:
         
     def open_dialog(self, dialog):
         self.page.show_dialog(dialog)
+
+    def play_ui_sound(self, name: str):
+        self.ui_sounds.play(name)
 
 
     def show_logs(self, logger: Logger):

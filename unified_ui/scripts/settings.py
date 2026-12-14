@@ -165,7 +165,7 @@ class Settings:
                     shape=ft.StadiumBorder(),
                     bgcolor=tools.alpha(app.theme.cancel_button, 0.08),
                     side=ft.BorderSide(app.theme.outline_width + 1, app.theme.cancel_button)),
-                on_click=lambda: app.page.run_task(app.delete_all)))
+                on_click=tools.with_sound(app, "cancel", lambda: app.page.run_task(app.delete_all))))
 
         return controls, refs
 

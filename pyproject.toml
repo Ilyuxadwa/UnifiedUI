@@ -12,10 +12,11 @@ requires-python = ">=3.14"
 dependencies = ["flet>=1.0.4", "flet-audio>=1.0.4", "pyperclip"]
 
 [tool.setuptools]
-package-dir = {"unified_ui" = "unified_ui/scripts", "unified_ui.themes" = "unified_ui/themes", "unified_ui.fonts" = "unified_ui/fonts", "unified_ui.config" = "unified_ui/config"}
-packages = ["unified_ui", "unified_ui.themes", "unified_ui.fonts", "unified_ui.config"]
+package-dir = {"unified_ui" = "unified_ui/scripts", "unified_ui.themes" = "unified_ui/themes", "unified_ui.fonts" = "unified_ui/fonts", "unified_ui.config" = "unified_ui/config", "unified_ui.sounds" = "unified_ui/sounds"}
+packages = ["unified_ui", "unified_ui.themes", "unified_ui.fonts", "unified_ui.config", "unified_ui.sounds"]
 
 [tool.setuptools.package-data]
 "unified_ui.themes" = ["*.json"]
 "unified_ui.fonts" = ["*.ttf", "*.txt"]
 "unified_ui.config" = ["*.json"]
+"unified_ui.sounds" = ["*.wav"]
