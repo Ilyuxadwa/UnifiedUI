@@ -3,11 +3,11 @@ from importlib.resources import files
 import flet as ft
 import flet_audio as fta
 
-from .utils import load_config
+from . import audio
 
 
 
-UI_SOUNDS_CONFIG = load_config("ui_sounds.json")
+UI_SOUNDS_LEVEL = 0.5
 
 
 
@@ -17,7 +17,6 @@ class UISounds:
 
     def __init__(self):
         self.enabled = True
-        self.volume = UI_SOUNDS_CONFIG["volume"]
         self.page: ft.Page | None = None
 
         self.sources: dict[str, bytes] = {}
@@ -27,16 +26,37 @@ class UISounds:
             if entry.name.endswith(".wav"):
                 self.sources[entry.name[:-len(".wav")]] = entry.read_bytes()
 
+        audio.players.add(self)
+
 
     def attach(self, page: ft.Page):
         if self.page is page:
             return
         self.page = page
         self.sounds = {
-            name: fta.Audio(src=data, autoplay=False, volume=self.volume, release_mode=fta.ReleaseMode.STOP)
+            name: fta.Audio(src=data, autoplay=False, volume=self.effective_volume(), release_mode=fta.ReleaseMode.STOP)
             for name, data in self.sources.items()
         }
         page.services.extend(self.sounds.values())
+
+
+
+    # ---------- Volume ----------
+
+    def effective_volume(self) -> float:
+        return UI_SOUNDS_LEVEL * audio.get_master_volume()
+
+
+    def apply_volume(self):
+        if self.page is None:
+            return
+
+        async def update_volumes():
+            for sound in self.sounds.values():
+                sound.volume = self.effective_volume()
+            self.page.update()
+
+        self.page.run_task(update_volumes)
 
 
 

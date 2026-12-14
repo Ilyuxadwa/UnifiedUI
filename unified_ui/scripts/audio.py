@@ -1,4 +1,5 @@
 import os
+import weakref
 
 import flet as ft
 import flet_audio as fta
@@ -12,6 +13,24 @@ SOUND_EXTENSIONS = (".mp3", ".wav", ".ogg", ".m4a", ".aac", ".flac")
 
 
 
+# ---------- Master volume ----------
+
+master_volume = 1.0
+players = weakref.WeakSet()
+
+
+def set_master_volume(value: float):
+    global master_volume
+    master_volume = max(0.0, min(1.0, float(value)))
+    for player in list(players):
+        player.apply_volume()
+
+
+def get_master_volume() -> float:
+    return master_volume
+
+
+
 class AudioController:
 
     # ---------- Setup ----------
@@ -22,10 +41,12 @@ class AudioController:
         self.muted = muted
 
         self.sounds: dict[str, fta.Audio] = {}
+        self.levels: dict[str, float | None] = {}
         self.aliases: dict[str, list[str]] = {}
         self.pending: set[str] = set()
         self.ready_callback = None
 
+        players.add(self)
         self.load_folder()
 
 
@@ -48,10 +69,11 @@ class AudioController:
 
     def add_sound(self, name: str, src: str, volume: float | None = None, loop: bool = False):
         old = self.sounds.get(name)
+        self.levels[name] = volume
         audio = fta.Audio(
             src=SOUNDS_DIR + "/" + src,
             autoplay=False,
-            volume=volume if volume is not None else self.volume,
+            volume=self.effective_volume(name),
             release_mode=fta.ReleaseMode.LOOP if loop else fta.ReleaseMode.STOP,
         )
         self.sounds[name] = audio
@@ -101,15 +123,23 @@ class AudioController:
 
     # ---------- Volume ----------
 
+    def effective_volume(self, name: str) -> float:
+        level = self.levels.get(name)
+        return (level if level is not None else self.volume) * master_volume
+
+
+    def apply_volume(self):
+        async def update_volumes():
+            for name, audio in self.sounds.items():
+                audio.volume = self.effective_volume(name)
+            self.page.update()
+
+        self.page.run_task(update_volumes)
+
+
     def set_volume(self, value: float):
         self.volume = max(0.0, min(1.0, value))
-
-        async def apply_volume():
-            for audio in self.sounds.values():
-                audio.volume = self.volume
-                audio.update()
-
-        self.page.run_task(apply_volume)
+        self.apply_volume()
 
 
     def get_volume(self) -> float:

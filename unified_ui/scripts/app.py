@@ -8,6 +8,7 @@ from .theme import get_theme, available_themes, bundled_fonts, Theme
 from .logger import Logger
 from .settings import Settings, SettingsField
 from .ui_sounds import UISounds
+from . import audio
 from . import utils
 from . import tools
 
@@ -133,6 +134,14 @@ class App:
                 on_change=lambda val: self.change_theme(val)
             ))
             system.fields.insert(1, SettingsField(
+                id="volume",
+                label="Volume",
+                type="slider",
+                value=audio.get_master_volume(),
+                divisions=20,
+                on_change=lambda val: self.set_volume(val)
+            ))
+            system.fields.insert(2, SettingsField(
                 id="ui_sounds",
                 label="UI sounds",
                 type="toggle",
@@ -675,6 +684,10 @@ class App:
 
     def set_ui_sounds(self, enabled: bool):
         self.ui_sounds.enabled = bool(enabled)
+        return self
+
+    def set_volume(self, value: float):
+        audio.set_master_volume(value)
         return self
 
 
