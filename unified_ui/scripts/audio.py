@@ -136,9 +136,14 @@ class AudioController:
 
 
     def stop(self, name: str):
-        self.page.run_task(self.get_sound(name).stop)
+        self.page.run_task(self.halt, self.get_sound(name))
 
 
     def stop_all(self):
         for audio in self.sounds.values():
-            self.page.run_task(audio.stop)
+            self.page.run_task(self.halt, audio)
+
+
+    async def halt(self, audio: fta.Audio):
+        await audio.pause()
+        await audio.seek(0)
