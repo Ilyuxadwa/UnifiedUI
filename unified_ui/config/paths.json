@@ -1,3 +1,4 @@
 {
-    "sounds": "assets/sounds"
+    "sounds": "assets/sounds",
+    "icons": "config/icons.json"
 }
