@@ -21,6 +21,7 @@ class UISounds:
 
         self.sources: dict[str, bytes] = {}
         self.sounds: dict[str, fta.Audio] = {}
+        self.pending: set[str] = set()
 
         for entry in sorted(files("unified_ui.sounds").iterdir(), key=lambda item: item.name):
             if entry.name.endswith(".wav"):
@@ -37,7 +38,14 @@ class UISounds:
             name: fta.Audio(src=data, autoplay=False, volume=self.effective_volume(), release_mode=fta.ReleaseMode.STOP)
             for name, data in self.sources.items()
         }
+        self.pending = set(self.sounds)
+        for name, sound in self.sounds.items():
+            sound.on_loaded = lambda e, name=name: self.pending.discard(name)
         page.services.extend(self.sounds.values())
+
+
+    def is_ready(self) -> bool:
+        return not self.pending
 
 
 

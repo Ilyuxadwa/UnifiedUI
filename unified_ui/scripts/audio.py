@@ -1,4 +1,6 @@
+import asyncio
 import os
+import time
 import weakref
 
 import flet as ft
@@ -10,6 +12,8 @@ from .utils import asset_dir
 
 SOUNDS_DIR = asset_dir("sounds")
 SOUND_EXTENSIONS = (".mp3", ".wav", ".ogg", ".m4a", ".aac", ".flac")
+LOAD_TIMEOUT = 10
+LOAD_POLL_INTERVAL = 0.05
 
 
 
@@ -28,6 +32,19 @@ def set_master_volume(value: float):
 
 def get_master_volume() -> float:
     return master_volume
+
+
+
+# ---------- Loading ----------
+
+def all_ready() -> bool:
+    return all(player.is_ready() for player in list(players))
+
+
+async def wait_until_ready(timeout: float = LOAD_TIMEOUT):
+    deadline = time.monotonic() + timeout
+    while not all_ready() and time.monotonic() < deadline:
+        await asyncio.sleep(LOAD_POLL_INTERVAL)
 
 
 
@@ -98,6 +115,10 @@ class AudioController:
         self.ready_callback = callback
         if not self.pending:
             callback()
+
+
+    def is_ready(self) -> bool:
+        return not self.pending
 
 
 

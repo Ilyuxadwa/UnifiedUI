@@ -59,6 +59,9 @@ SHAPE_FILL = 0.85
 
 SIZE_ALIASES = {"1/2": "50%", "1/4": "25%"}
 
+LOADING_TITLE = "Getting things ready"
+LOADING_TEXT = "Just a moment..."
+
 LOG_STYLES = {
     "INFO": ("info_color", ft.Icons.INFO_OUTLINE_ROUNDED),
     "WARNING": ("warning_color", ft.Icons.WARNING_AMBER_ROUNDED),
@@ -106,6 +109,10 @@ class App:
         self.on_ready = None
         self.on_ready_async = None
         self.ui_sounds = UISounds()
+        self.loading: bool = False
+        self.loading_title: str = LOADING_TITLE
+        self.loading_text: str = LOADING_TEXT
+        self.next_page: str | None = None
 
 
     def run(self, title: str = ""):
@@ -187,16 +194,43 @@ class App:
         self.initialized = True
 
         self.apply_flet_theme()
+
+        app_builder = self.ui_builder
+        self.loading = True
+        self.next_page = None
+        self.ui_builder = self.loading_ui
         self.app_ui()
 
         self.page.window.disabled = False
         self.page.update()
 
-        if self.on_ready:
-            self.on_ready(self)
+        self.page.run_task(self.start_up, app_builder)
 
-        if self.on_ready_async:
-            self.page.run_task(self.on_ready_async, self)
+
+    async def start_up(self, app_builder):
+        try:
+            if self.on_ready:
+                self.on_ready(self)
+            if self.on_ready_async:
+                await self.on_ready_async(self)
+            await audio.wait_until_ready()
+        finally:
+            self.loading = False
+            if self.next_page is not None:
+                self.navigate(self.next_page)
+            elif self.current_page is not None:
+                self.navigate(self.current_page)
+            else:
+                self.ui_builder = app_builder
+                self.update()
+
+
+    def loading_ui(self, app):
+        self.add_element(self.alignment("ccenter",
+                             tools.progress_ring(self, 6),
+                             tools.heading(self, self.loading_title, 48, text_align=ft.TextAlign.CENTER),
+                             tools.secondary_text(self, self.loading_text, 20, text_align=ft.TextAlign.CENTER),
+                             w=100, h=85, spacing=tools.adapt_height(self, 3)))
 
 
     async def apply_window_size(self):
@@ -510,7 +544,7 @@ class App:
     def build_top_bar_controls(self):
         right_controls = []
 
-        if self.top_bar_controls:
+        if self.top_bar_controls and not self.loading:
             for c in self.top_bar_controls:
                 button_pages = c[4] if len(c) > 4 else None
                 if button_pages is not None and self.current_page not in button_pages:
@@ -525,7 +559,8 @@ class App:
 
                 right_controls.append(self.top_button(c[0], color, c[3], lambda e, d=c[1]: self.open_app_dialog(d)))
 
-        right_controls.append(self.top_button(ft.Icons.SETTINGS_ROUNDED, self.theme.secondary, "Settings", lambda e: self.open_settings()))
+        if not self.loading:
+            right_controls.append(self.top_button(ft.Icons.SETTINGS_ROUNDED, self.theme.secondary, "Settings", lambda e: self.open_settings()))
 
         if self.size in ("full", "full window") and self.page.platform in DESKTOP_PLATFORMS and not self.page.web:
             right_controls.append(self.top_button(ft.Icons.CLOSE_ROUNDED, self.theme.cancel_button, "Close",
@@ -690,6 +725,12 @@ class App:
         audio.set_master_volume(value)
         return self
 
+    def set_loading_text(self, title: str, text: str | None = None):
+        self.loading_title = title
+        if text is not None:
+            self.loading_text = text
+        return self
+
 
 
     #=====- UI Building -=====#
@@ -731,6 +772,9 @@ class App:
     def navigate(self, name: str):
         if name not in self.pages:
             raise ValueError(f"Page '{name}' not found. Register it with add_page() first.")
+        if self.loading:
+            self.next_page = name
+            return self
         self.current_page = name
         self.ui_builder = self.pages[name]
         self.update()
