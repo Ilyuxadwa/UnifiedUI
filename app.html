@@ -23,7 +23,8 @@
                 <tbody>
                     <tr><td><code>run(title)</code></td><td>Starts the app. The title is shown in the top bar and is used as the prefix for saved data.</td></tr>
                     <tr><td><code>set_ui(builder)</code></td><td>Sets the builder function for a single-page app.</td></tr>
-                    <tr><td><code>set_size(size)</code></td><td>Window size on desktop: <code>"full"</code>, <code>"full window"</code>, <code>"1/2"</code>, <code>"1/4"</code>. Default <code>"full"</code>. Settings show them as "100% Full Screen", "100% Windowed", "50%" and "25%".</td></tr>
+                    <tr data-until="1.0.1"><td><code>set_size(size)</code></td><td>Window size on desktop: <code>"full"</code>, <code>"full window"</code>, <code>"1/2"</code>, <code>"1/4"</code>. Default <code>"full"</code>. Settings show them as "100% Full Screen", "100% Windowed", "50%" and "25%".</td></tr>
+                    <tr data-since="1.1.0"><td><code>set_size(size)</code></td><td>Window size on desktop. Default <code>"full"</code>. See <a href="#window-sizes">Window sizes</a>. An unknown size raises <code>ValueError</code> that lists every valid size.</td></tr>
                     <tr><td><code>is_fixed_size(bool)</code></td><td>If <code>True</code>, the user cannot change the size in settings.</td></tr>
                     <tr><td><code>set_orientation(o)</code></td><td><code>"landscape"</code> or <code>"portrait"</code> (mobile only).</td></tr>
                     <tr><td><code>set_version(str)</code></td><td>Text shown in the footer (<code>v1.0.0</code>).</td></tr>
@@ -31,17 +32,32 @@
                     <tr><td><code>set_theme(name)</code></td><td>Default <a href="themes.html">theme</a> of the app, e.g. <code>"Midnight"</code>. A theme the user picked in settings still wins. Default <code>"Dark"</code>.</td></tr>
                     <tr><td><code>set_logo(path)</code></td><td>Image shown before the title in the top bar.</td></tr>
                     <tr><td><code>custom_settings(settings)</code></td><td>Uses your own <a href="settings.html"><code>Settings</code></a> object.</td></tr>
-                    <tr><td><code>set_next(callback)</code></td><td><code>callback(app)</code> is called after the UI is ready.</td></tr>
-                    <tr><td><code>set_async_next(callback)</code></td><td>Same, but for an <code>async</code> callback (runs as a task).</td></tr>
+                    <tr data-until="1.0.1"><td><code>set_next(callback)</code></td><td><code>callback(app)</code> is called after the UI is ready.</td></tr>
+                    <tr data-until="1.0.1"><td><code>set_async_next(callback)</code></td><td>Same, but for an <code>async</code> callback (runs as a task).</td></tr>
+                    <tr data-since="1.1.0"><td><code>set_next(callback)</code></td><td><code>callback(app)</code> runs on start while the <a href="#loading-screen">loading screen</a> shows. The first page opens after it finishes.</td></tr>
+                    <tr data-since="1.1.0"><td><code>set_async_next(callback)</code></td><td>Same, but for an <code>async</code> callback (awaited before the first page opens).</td></tr>
+                    <tr data-since="1.1.0"><td><code>set_loading_text(title, text=None)</code></td><td>Heading and line of text of the loading screen. Default <code>"Getting things ready"</code> and <code>"Just a moment..."</code>.</td></tr>
+                    <tr data-since="1.1.0"><td><code>set_volume(value)</code></td><td>Master volume of every sound of the app, <code>0</code> to <code>1</code>. The Volume slider in settings starts from it. See <a href="audio.html#master-volume">Master volume</a>.</td></tr>
+                    <tr data-since="1.1.0"><td><code>set_ui_sounds(enabled)</code></td><td>Turns the <a href="tools.html#ui-sounds">UI sounds</a> on or off. The UI sounds switch in settings starts from it. Default <code>True</code>.</td></tr>
                     <tr><td><code>add_saved_keys(*keys)</code></td><td>Registers storage keys that <code>delete_all()</code> should remove.</td></tr>
                     <tr><td><code>allow_delete_saved()</code></td><td>Adds a "Danger zone" button in settings that wipes the registered keys and all settings, so the next start uses the defaults, then closes the app.</td></tr>
                 </tbody>
             </table>
-<pre><code class="lang-python">
+<pre data-until="1.0.1"><code class="lang-python">
 app = (App()
        .set_theme("Midnight")
        .set_logo("assets/icon.png")
        .set_size("1/2")
+       .is_fixed_size(True)
+       .set_version("1.0.0")
+       .set_ui(ui))
+app.run("My App")
+</code></pre>
+<pre data-since="1.1.0"><code class="lang-python">
+app = (App()
+       .set_theme("Midnight")
+       .set_logo("assets/icon.png")
+       .set_size("50%")
        .is_fixed_size(True)
        .set_version("1.0.0")
        .set_ui(ui))
@@ -57,6 +73,7 @@ app.run("My App")
                     <tr><td><code>add_devider()</code></td><td>Adds a horizontal divider line.</td></tr>
                     <tr><td><code>add_top_button(icon, dialog, tooltip, icon_color=None, pages=None)</code></td><td>Adds an icon button to the top bar that opens a dialog.</td></tr>
                     <tr><td><code>open_dialog(dialog)</code></td><td>Shows a Flet dialog.</td></tr>
+                    <tr data-since="1.1.0"><td><code>play_ui_sound(name)</code></td><td>Plays one of the <a href="tools.html#ui-sounds">UI sounds</a>. An unknown name raises <code>KeyError</code> that lists the names.</td></tr>
                     <tr><td><code>show_logs(logger)</code></td><td>Opens a dialog with colored log entries from a <a href="logger.html"><code>Logger</code></a>.</td></tr>
                     <tr><td><code>update()</code></td><td>Re-runs the current builder and refreshes the page.</td></tr>
                 </tbody>
@@ -77,6 +94,46 @@ def about(app):
 app.add_top_button(ft.Icons.INFO_OUTLINE, about, "About",
                    icon_color=lambda theme: theme.primary, pages="home")
 </code></pre>
+
+            <h2 data-since="1.1.0">Window sizes</h2>
+            <section data-since="1.1.0">
+            <p><code>set_size(size)</code> and the Size dropdown in settings (desktop only) take these values:</p>
+            <table>
+                <thead><tr><th>Size</th><th>Shown in settings as</th><th>Window</th></tr></thead>
+                <tbody>
+                    <tr><td><code>"full"</code></td><td>100% Full Screen</td><td>Full screen, no title bar.</td></tr>
+                    <tr><td><code>"full window"</code></td><td>100% Windowed</td><td>Fills the work area, no title bar.</td></tr>
+                    <tr><td><code>"50%"</code></td><td>50%</td><td>Screen size / 1.5, centered.</td></tr>
+                    <tr><td><code>"25%"</code></td><td>25%</td><td>Screen size / 2, centered.</td></tr>
+                    <tr><td><code>"phone portrait"</code></td><td>Phone Portrait</td><td>9:19.5</td></tr>
+                    <tr><td><code>"phone landscape"</code></td><td>Phone Landscape</td><td>19.5:9</td></tr>
+                    <tr><td><code>"tablet portrait"</code></td><td>Tablet Portrait</td><td>3:4</td></tr>
+                    <tr><td><code>"tablet landscape"</code></td><td>Tablet Landscape</td><td>4:3</td></tr>
+                    <tr><td><code>"square"</code></td><td>Square</td><td>1:1</td></tr>
+                </tbody>
+            </table>
+            <p>The shaped sizes (phone, tablet, square) keep the title bar and are centered; their long side is 85% of the screen's short side. With them <code>get_scale()</code> is the window's short side / the screen's short side, so a phone-shaped window scales like a real phone.</p>
+            <div class="note"><p>The old names <code>"1/2"</code> and <code>"1/4"</code> still work and mean <code>"50%"</code> and <code>"25%"</code>, also in saved settings.</p></div>
+            </section>
+
+            <h2 data-since="1.1.0">Loading screen</h2>
+            <section data-since="1.1.0">
+            <p>Every app starts on a loading screen: a progress ring, a heading and a line of text. While it shows, UnifiedUI runs the start callback from <code>set_next()</code> / <code>set_async_next()</code> and waits until every sound is loaded: the UI sounds and every <code>AudioController</code> made by then. Then it opens the first page. It waits at most 10 seconds for the sounds, so a sound that fails to load can't keep the app on it.</p>
+<pre><code class="lang-python">
+async def start(app):
+    app.data = await app.load("data", default={})
+    app.sounds = AudioController(app.page)
+
+
+app.set_loading_text("Loading your library", "This takes a few seconds...")
+app.set_async_next(start)
+</code></pre>
+            <ul>
+                <li>The loading screen also shows when the app is rebuilt after <strong>Apply</strong> in settings, and then returns to the page that was open.</li>
+                <li><code>app.navigate(name)</code> during loading (for example from the start callback) opens that page when loading ends, in place of the first page. An unknown name still raises <code>ValueError</code> right away.</li>
+                <li>While it shows, the top bar has no buttons except Close.</li>
+            </ul>
+            </section>
 
             <h2>Multiple pages</h2>
             <p>Use <code>add_page</code> instead of <code>set_ui</code>. The first page added is the start page.</p>
@@ -105,9 +162,14 @@ await app.delete("score")
                     <tr><td><code>app.theme</code></td><td>The active <a href="themes.html"><code>Theme</code></a>.</td></tr>
                     <tr><td><code>app.settings</code></td><td>The <code>Settings</code> object.</td></tr>
                     <tr><td><code>app.current_page</code></td><td>Name of the current page.</td></tr>
-                    <tr><td><code>app.get_scale()</code></td><td>Scale factor (window width / screen width on desktop, <code>1.0</code> elsewhere).</td></tr>
+                    <tr data-until="1.0.0"><td><code>app.get_scale()</code></td><td>Scale factor (window width / screen width on desktop, <code>1.0</code> elsewhere).</td></tr>
+                    <tr data-since="1.1.0"><td><code>app.get_scale()</code></td><td>Scale factor: window width / screen width on desktop (window short side / screen short side with a <a href="#window-sizes">shaped size</a>), the short screen side / 1080 on phones and tablets, <code>1.0</code> elsewhere.</td></tr>
+                    <tr data-since="1.0.1" data-until="1.0.1"><td><code>app.get_scale()</code></td><td>Scale factor: window width / screen width on desktop, the short screen side / 1080 on phones and tablets, <code>1.0</code> elsewhere.</td></tr>
                     <tr><td><code>app.get_font_scale()</code></td><td>Scale used for text: like <code>get_scale()</code>, but never below <code>0.75</code>.</td></tr>
-                    <tr><td><code>app.get_work_area()</code></td><td><code>(width, height)</code> of the body area in pixels.</td></tr>
+                    <tr data-until="1.0.0"><td><code>app.get_work_area()</code></td><td><code>(width, height)</code> of the body area in pixels.</td></tr>
+                    <tr data-since="1.0.1"><td><code>app.get_work_area()</code></td><td><code>(width, height)</code> of the body area in pixels, without the status bar and notches.</td></tr>
+                    <tr data-since="1.0.1"><td><code>app.is_mobile()</code></td><td><code>True</code> on Android and iOS.</td></tr>
+                    <tr data-since="1.0.1"><td><code>app.is_compact()</code></td><td><code>True</code> when the window is narrower than 600 px (a phone in portrait). Use it to put fewer things side by side.</td></tr>
                 </tbody>
             </table>
         </article>

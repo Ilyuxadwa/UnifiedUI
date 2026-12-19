@@ -15,7 +15,8 @@
         <article>
             <h1>Settings</h1>
             <p class="lead">The settings dialog opens from the gear icon in the top bar. Add your own categories and fields to it.</p>
-            <p>A <strong>System</strong> category is always added first. It has <code>Theme</code>, plus <code>Size</code> on desktop unless the size is fixed.</p>
+            <p data-until="1.0.1">A <strong>System</strong> category is always added first. It has <code>Theme</code>, plus <code>Size</code> on desktop unless the size is fixed.</p>
+            <p data-since="1.1.0">A <strong>System</strong> category is always added first. It has <code>Size</code> (on desktop, unless the size is fixed), <code>Theme</code>, <code>Volume</code> (the <a href="audio.html#master-volume">master volume</a>, <code>0</code> to <code>1</code>) and <code>UI sounds</code> (on by default).</p>
 <pre><code class="lang-python">
 from unified_ui import Settings
 
@@ -31,7 +32,7 @@ app.custom_settings(settings)
             <table>
                 <thead><tr><th>Method</th><th>Value</th></tr></thead>
                 <tbody>
-                    <tr><td><code>add_dropdown(id, label, value, options, on_change=None, labels=None)</code></td><td>string; <code>labels</code> maps an option to the text shown for it, e.g. <code>{"1/2": "50%"}</code></td></tr>
+                    <tr><td><code>add_dropdown(id, label, value, options, on_change=None, labels=None)</code></td><td>string; <code>labels</code> maps an option to the text shown for it, e.g. <code>{"full": "100% Full Screen"}</code></td></tr>
                     <tr><td><code>add_toggle(id, label, value, on_change=None)</code></td><td>bool</td></tr>
                     <tr><td><code>add_text(id, label, value="", on_change=None)</code></td><td>string</td></tr>
                     <tr><td><code>add_slider(id, label, value=0.0, min_value=0.0, max_value=1.0, divisions=None, on_change=None)</code></td><td>float</td></tr>

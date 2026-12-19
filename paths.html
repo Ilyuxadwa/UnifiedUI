@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Paths — UnifiedUI Docs</title>
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+    <link rel="stylesheet" href="css/style.css">
+    <script>document.documentElement.dataset.mode = localStorage.getItem("uui-docs-mode") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
+</head>
+<body data-page="paths">
+<div class="layout">
+    <nav class="sidebar" id="sidebar"></nav>
+    <main class="content">
+        <article>
+            <h1>Paths</h1>
+            <p class="lead">Where to keep content the user adds or the app writes (profiles, input folders, screenshots).</p>
+            <p>Paths stay relative to the app folder when run from source. In an app packed into one <code>.exe</code> with <code>flet pack</code> they point next to the <code>.exe</code>, because the files packed inside it are unpacked to a temporary folder that is deleted on exit.</p>
+<pre><code class="lang-python">
+from unified_ui.paths import user_path, user_copy
+
+mods_dir = user_path("assets/mods")     # "assets/mods" from source, "&lt;exe folder&gt;/assets/mods" when packed
+games_dir = user_copy("assets/games")   # same, and on first run copies the bundled folder there
+</code></pre>
+
+            <h2>Functions</h2>
+            <table>
+                <thead><tr><th>Function</th><th>Description</th></tr></thead>
+                <tbody>
+                    <tr><td><code>user_path(path)</code></td><td>Path for user content, next to the <code>.exe</code> in a packed app.</td></tr>
+                    <tr><td><code>user_copy(path)</code></td><td>Like <code>user_path</code>, but first copies the bundled file or folder there if it is missing.</td></tr>
+                </tbody>
+            </table>
+
+            <h2 data-since="1.1.0">Asset folders</h2>
+            <section data-since="1.1.0">
+            <p>UnifiedUI reads the sounds folder and the icons file from paths relative to your app's root, set in the package's <code>config/paths.json</code>:</p>
+            <table>
+                <thead><tr><th>Name</th><th>Path</th></tr></thead>
+                <tbody>
+                    <tr><td><code>"sounds"</code></td><td><code>assets/sounds</code></td></tr>
+                    <tr><td><code>"icons"</code></td><td><code>config/icons.json</code></td></tr>
+                </tbody>
+            </table>
+            <p><code>unified_ui.utils.asset_dir(name)</code> returns the path for a name, e.g. <code>asset_dir("sounds")</code> is <code>"assets/sounds"</code>. An unknown name raises <code>KeyError</code>.</p>
+            </section>
+        </article>
+    </main>
+    <aside class="toc" id="toc"></aside>
+</div>
+<script src="js/main.js"></script>
+</body>
+</html>

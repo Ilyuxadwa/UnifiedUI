@@ -1,13 +1,17 @@
-const VERSION = "0.2.0";
+const VERSIONS = [
+    { id: "1.1.0", status: "dev" },
+    { id: "1.0.1", status: "dev" },
+    { id: "1.0.0", status: "released" },
+];
 
 const NAV = [
     { group: "Getting started", items: [
         { id: "index", title: "Introduction", sections: ["Installation", "Quick start", "How it works"] },
     ]},
     { group: "Core", items: [
-        { id: "app", title: "The App class", sections: ["Configuration", "Building the UI", "Top bar buttons", "Multiple pages", "Storage", "Useful attributes"] },
+        { id: "app", title: "The App class", sections: ["Configuration", "Building the UI", "Top bar buttons", { title: "Window sizes", since: "1.1.0" }, { title: "Loading screen", since: "1.1.0" }, "Multiple pages", "Storage", "Useful attributes"] },
         { id: "layout", title: "Alignment & sizing", sections: ["Alignment", "Sizing", "Sizing helpers"] },
-        { id: "tools", title: "Tools (widgets)", sections: ["Text", "Buttons", "Inputs", "Progress", "Layout and dialogs", "Table"] },
+        { id: "tools", title: "Tools (widgets)", sections: ["Text", "Buttons", "Inputs", "Progress", "Layout and dialogs", { title: "UI sounds", since: "1.1.0" }, "Table"] },
     ]},
     { group: "Customization", items: [
         { id: "settings", title: "Settings", sections: ["Field types", "Behavior"] },
@@ -15,10 +19,15 @@ const NAV = [
     ]},
     { group: "Utilities", items: [
         { id: "logger", title: "Logger", sections: ["Methods"] },
-        { id: "audio", title: "Audio", sections: ["Methods"] },
+        { id: "audio", title: "Audio", sections: ["Methods", { title: "Master volume", since: "1.1.0" }] },
+        { id: "icons", title: "Icons", sections: ["Functions"], since: "1.1.0" },
+        { id: "paths", title: "Paths", sections: ["Functions", { title: "Asset folders", since: "1.1.0" }], since: "1.0.1" },
     ]},
     { group: "More", items: [
         { id: "examples", title: "Examples", sections: ["basic.py", "full_element.py"] },
+    ]},
+    { group: "Versions", items: [
+        { id: "changelog", title: "Changelog", sections: ["1.1.0", "1.0.1", "1.0.0"] },
     ]},
 ];
 
@@ -27,7 +36,110 @@ const ICONS = {
     sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
     moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
     menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+    chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>',
 };
+
+
+
+// ---------- Versions ----------
+
+const VERSION_KEY = "uui-docs-version";
+
+
+function parseVersion(id) {
+    return id.split(".").map(n => parseInt(n, 10) || 0);
+}
+
+
+function compareVersions(a, b) {
+    const x = parseVersion(a);
+    const y = parseVersion(b);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) {
+        const diff = (x[i] || 0) - (y[i] || 0);
+        if (diff) return diff;
+    }
+    return 0;
+}
+
+
+function isKnownVersion(id) {
+    return VERSIONS.some(v => v.id === id);
+}
+
+
+function defaultVersion() {
+    const released = VERSIONS.find(v => v.status === "released");
+    return (released || VERSIONS[0]).id;
+}
+
+
+function selectedVersion() {
+    const fromUrl = new URLSearchParams(location.search).get("v");
+    if (fromUrl && isKnownVersion(fromUrl)) return fromUrl;
+    const saved = localStorage.getItem(VERSION_KEY);
+    return saved && isKnownVersion(saved) ? saved : defaultVersion();
+}
+
+
+const CURRENT_VERSION = selectedVersion();
+
+
+function versionLabel(v) {
+    return v.status === "dev" ? `${v.id} (dev)` : v.id;
+}
+
+
+function inVersion(item, version = CURRENT_VERSION) {
+    const since = item.since || item.dataset?.since;
+    const until = item.until || item.dataset?.until;
+    const removed = item.removed;
+    if (since && compareVersions(version, since) < 0) return false;
+    if (until && compareVersions(version, until) > 0) return false;
+    if (removed && compareVersions(version, removed) >= 0) return false;
+    return true;
+}
+
+
+function withVersion(href) {
+    if (CURRENT_VERSION === defaultVersion()) return href;
+    const [path, hash] = href.split("#");
+    const joined = `${path}${path.includes("?") ? "&" : "?"}v=${CURRENT_VERSION}`;
+    return hash === undefined ? joined : `${joined}#${hash}`;
+}
+
+
+function switchVersion(id) {
+    localStorage.setItem(VERSION_KEY, id);
+    const params = new URLSearchParams(location.search);
+    if (id === defaultVersion()) params.delete("v");
+    else params.set("v", id);
+    const query = params.toString();
+    location.href = location.pathname + (query ? "?" + query : "") + location.hash;
+}
+
+
+function applyVersion() {
+    document.querySelectorAll("article [data-since], article [data-until]").forEach(el => {
+        el.classList.toggle("version-hidden", !inVersion(el));
+    });
+
+    const page = NAV.flatMap(g => g.items).find(p => p.id === currentPageId());
+    if (!page || inVersion(page)) return;
+    const reason = page.since && compareVersions(CURRENT_VERSION, page.since) < 0
+        ? `It was added in ${page.since}.`
+        : `It was removed in ${page.removed}.`;
+    document.querySelector("article").innerHTML = `
+        <h1>${escapeHtml(page.title)}</h1>
+        <div class="warn"><p>This page is not part of UnifiedUI ${CURRENT_VERSION}. ${reason} Pick another version at the top right, or go to the <a href="index.html">Introduction</a>.</p></div>`;
+}
+
+
+function keepVersionInLinks() {
+    document.querySelectorAll("a[href]").forEach(a => {
+        const href = a.getAttribute("href");
+        if (/^[\w-]+\.html(#.*)?$/.test(href)) a.setAttribute("href", withVersion(href));
+    });
+}
 
 
 
@@ -44,7 +156,17 @@ function escapeHtml(text) {
 
 
 function allPages() {
-    return NAV.flatMap(g => g.items);
+    return NAV.flatMap(g => g.items).filter(p => inVersion(p));
+}
+
+
+function sectionTitle(section) {
+    return typeof section === "string" ? section : section.title;
+}
+
+
+function pageSections(page) {
+    return page.sections.filter(s => typeof s === "string" || inVersion(s)).map(sectionTitle);
 }
 
 
@@ -91,15 +213,23 @@ function buildTopBar() {
     bar.className = "topbar";
     bar.innerHTML = `
         <button class="icon-btn menu-btn" aria-label="Menu">${ICONS.menu}</button>
-        <a class="brand" href="index.html"><img class="logo" src="assets/icon.svg" alt="">UnifiedUI <span class="ver">v${VERSION}</span></a>
+        <a class="brand" href="index.html"><img class="logo" src="assets/icon.svg" alt=""><span class="brand-name">UnifiedUI</span></a>
         <div class="search">
             ${ICONS.search}
             <input type="search" placeholder="Search docs..." aria-label="Search">
             <kbd>/</kbd>
             <div class="search-results"></div>
         </div>
+        <label class="version-select">
+            <select aria-label="Library version">
+                ${VERSIONS.map(v => `<option value="${v.id}"${v.id === CURRENT_VERSION ? " selected" : ""}>v${versionLabel(v)}</option>`).join("")}
+            </select>
+            ${ICONS.chevron}
+        </label>
         <button class="icon-btn mode-btn" aria-label="Toggle dark mode"></button>`;
     document.body.prepend(bar);
+
+    bar.querySelector(".version-select select").addEventListener("change", e => switchVersion(e.target.value));
 
     bar.querySelector(".menu-btn").addEventListener("click", () => document.body.classList.toggle("nav-open"));
     const modeBtn = bar.querySelector(".mode-btn");
@@ -119,7 +249,7 @@ function buildTopBar() {
 function buildSidebar() {
     const nav = document.getElementById("sidebar");
     const page = currentPageId();
-    nav.innerHTML = NAV.map(g => `
+    nav.innerHTML = NAV.map(g => ({ ...g, items: g.items.filter(i => inVersion(i)) })).filter(g => g.items.length).map(g => `
         <h4>${g.group}</h4>
         ${g.items.map(i => `<a href="${i.id}.html" class="${i.id === page ? "active" : ""}">${i.title}</a>`).join("")}
     `).join("");
@@ -154,7 +284,7 @@ function buildHeadingAnchors() {
 
 function buildToc() {
     const toc = document.getElementById("toc");
-    const headings = [...document.querySelectorAll("article h2, article h3")];
+    const headings = [...document.querySelectorAll("article h2, article h3")].filter(h => !h.closest(".version-hidden"));
     if (!toc || headings.length === 0) return;
 
     toc.innerHTML = "<h5>On this page</h5>" + headings.map(h => {
@@ -179,8 +309,8 @@ function buildToc() {
 function buildSearchIndex() {
     const index = [];
     allPages().forEach(p => {
-        index.push({ title: p.title, page: p.title, href: `${p.id}.html` });
-        p.sections.forEach(s => index.push({ title: s, page: p.title, href: `${p.id}.html#${slugify(s)}` }));
+        index.push({ title: p.title, page: p.title, href: withVersion(`${p.id}.html`) });
+        pageSections(p).forEach(s => index.push({ title: s, page: p.title, href: withVersion(`${p.id}.html#${slugify(s)}`) }));
     });
     return index;
 }
@@ -313,11 +443,13 @@ function wrapTables() {
 
 buildTopBar();
 buildSidebar();
+applyVersion();
 wrapTables();
 enhanceCodeBlocks();
 buildHeadingAnchors();
 buildToc();
 buildPager();
+keepVersionInLinks();
 setupSearch();
 
 document.querySelectorAll(".sidebar a").forEach(a => a.addEventListener("click", () => document.body.classList.remove("nav-open")));

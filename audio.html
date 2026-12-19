@@ -14,8 +14,23 @@
     <main class="content">
         <article>
             <h1>Audio</h1>
-            <p class="lead"><code>AudioController</code> plays sounds from the <code>assets/sounds/</code> folder of your app.</p>
-<pre><code class="lang-python">
+            <p class="lead" data-until="1.0.1"><code>AudioController</code> plays sounds from the <code>assets/sounds/</code> folder of your app.</p>
+            <p class="lead" data-since="1.1.0"><code>AudioController</code> plays the sound files of your app. It loads every file in <code>assets/sounds/</code> and its subfolders (<code>.mp3</code>, <code>.wav</code>, <code>.ogg</code>, <code>.m4a</code>, <code>.aac</code>, <code>.flac</code>) by itself.</p>
+<pre data-since="1.1.0"><code class="lang-python">
+from unified_ui.audio import AudioController
+
+def start(app):
+    app.sounds = AudioController(app.page, volume=0.8)
+    app.sounds.add_sound("music", "theme.mp3", volume=0.4, loop=True)
+
+app.set_next(start)
+
+# later, e.g. in a button handler:
+app.sounds.play("click")          # assets/sounds/click.wav
+app.sounds.play("english/done")   # assets/sounds/english/done.mp3
+</code></pre>
+            <p data-since="1.1.0">A sound's name is its path inside <code>assets/sounds/</code> without the extension (<code>"click"</code>, <code>"english/done"</code>). A sound in a subfolder can also be played by its file name alone (<code>play("done")</code>) when no other file has that name. Create the controller in the start callback: the <a href="app.html#loading-screen">loading screen</a> then waits until its sounds are loaded.</p>
+<pre data-until="1.0.1"><code class="lang-python">
 from unified_ui.audio import AudioController
 
 def start(app):
@@ -26,20 +41,42 @@ def start(app):
 
 app.set_next(start)
 </code></pre>
-            <div class="note"><p>Create the controller in a <code>set_next</code> callback so the page exists when sounds are added.</p></div>
+            <div class="note" data-until="1.0.1"><p>Create the controller in a <code>set_next</code> callback so the page exists when sounds are added.</p></div>
 
             <h2>Methods</h2>
             <table>
                 <thead><tr><th>Method</th><th>Description</th></tr></thead>
                 <tbody>
-                    <tr><td><code>AudioController(page, volume=1.0, muted=False)</code></td><td>Creates the controller.</td></tr>
-                    <tr><td><code>add_sound(name, src, volume=None, loop=False)</code></td><td>Loads a sound.</td></tr>
-                    <tr><td><code>on_ready(callback)</code></td><td>Called when all added sounds are loaded.</td></tr>
-                    <tr><td><code>play(name)</code> / <code>stop(name)</code> / <code>stop_all()</code></td><td>Playback control. Muted controllers do not play.</td></tr>
-                    <tr><td><code>set_volume(0..1)</code> / <code>get_volume()</code></td><td>Volume for all sounds.</td></tr>
+                    <tr data-until="1.0.1"><td><code>AudioController(page, volume=1.0, muted=False)</code></td><td>Creates the controller.</td></tr>
+                    <tr data-until="1.0.1"><td><code>add_sound(name, src, volume=None, loop=False)</code></td><td>Loads a sound.</td></tr>
+                    <tr data-until="1.0.1"><td><code>on_ready(callback)</code></td><td>Called when all added sounds are loaded.</td></tr>
+                    <tr data-until="1.0.1"><td><code>play(name)</code> / <code>stop(name)</code> / <code>stop_all()</code></td><td>Playback control. Muted controllers do not play.</td></tr>
+                    <tr data-until="1.0.1"><td><code>set_volume(0..1)</code> / <code>get_volume()</code></td><td>Volume for all sounds.</td></tr>
+                    <tr data-since="1.1.0"><td><code>AudioController(page, volume=1.0, muted=False)</code></td><td>Creates the controller and loads every sound file.</td></tr>
+                    <tr data-since="1.1.0"><td><code>add_sound(name, src, volume=None, loop=False)</code></td><td>Optional: loads a sound that needs its own volume or looping. <code>src</code> is relative to <code>assets/sounds/</code>. Using a name that already exists replaces that sound.</td></tr>
+                    <tr data-since="1.1.0"><td><code>on_ready(callback)</code></td><td>Called when all sounds are loaded.</td></tr>
+                    <tr data-since="1.1.0"><td><code>is_ready()</code></td><td><code>True</code> when all sounds are loaded.</td></tr>
+                    <tr data-since="1.1.0"><td><code>play(name)</code> / <code>stop(name)</code> / <code>stop_all()</code></td><td>Playback control. <code>stop</code> pauses the sound and rewinds it to the start. Muted controllers do not play.</td></tr>
+                    <tr data-since="1.1.0"><td><code>get_sound(name)</code></td><td>The <code>flet_audio.Audio</code> control of a sound.</td></tr>
+                    <tr data-since="1.1.0"><td><code>sound_names()</code></td><td>Full names of all loaded sounds.</td></tr>
+                    <tr data-since="1.1.0"><td><code>set_volume(0..1)</code> / <code>get_volume()</code></td><td>Volume for all sounds that have no volume of their own from <code>add_sound()</code>.</td></tr>
                     <tr><td><code>set_muted(bool)</code> / <code>is_muted()</code></td><td>Mute (also stops all sounds).</td></tr>
                 </tbody>
             </table>
+            <p data-since="1.1.0"><code>play</code>, <code>stop</code> and <code>get_sound</code> raise <code>KeyError</code> for an unknown name, or for a file name that several subfolders share (the message lists the full names).</p>
+
+            <h2 data-since="1.1.0">Master volume</h2>
+            <section data-since="1.1.0">
+            <p>The <strong>Volume</strong> slider in settings is the master volume for every sound of the app: the <a href="tools.html#ui-sounds">UI sounds</a> and the sounds of every <code>AudioController</code>. A sound plays at its own volume × the master volume. Set it with <code>app.set_volume(value)</code>, or from code that has no <code>App</code> at hand:</p>
+            <table>
+                <thead><tr><th>Function (<code>unified_ui.audio</code>)</th><th>Description</th></tr></thead>
+                <tbody>
+                    <tr><td><code>set_master_volume(value)</code> / <code>get_master_volume()</code></td><td>Master volume, <code>0</code> to <code>1</code>. Changing it updates sounds that are already loaded.</td></tr>
+                    <tr><td><code>all_ready()</code></td><td><code>True</code> when every <code>AudioController</code> and the UI sounds are loaded.</td></tr>
+                    <tr><td><code>await wait_until_ready(timeout=10)</code></td><td>Waits until they are all loaded, at most <code>timeout</code> seconds.</td></tr>
+                </tbody>
+            </table>
+            </section>
         </article>
     </main>
     <aside class="toc" id="toc"></aside>

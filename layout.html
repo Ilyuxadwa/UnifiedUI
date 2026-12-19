@@ -34,9 +34,12 @@ app.alignment("ccenter", a, b, h=50)
 
             <h2>Sizing</h2>
             <p>Widths and heights in <code>tools</code> (<code>w</code>, <code>h</code>, <code>size</code>) are <strong>percentages of the body work area</strong>, not pixels. <code>w=50</code> means half of the body width.</p>
-            <p>Font sizes are multiplied by <code>app.get_font_scale()</code>, and paddings, gaps and switches by <code>app.get_scale()</code>, so the UI keeps its proportions at any window size. Text never shrinks below 75% of its size, so small windows (like <code>"1/4"</code>) stay readable.</p>
+            <p data-until="1.0.1">Font sizes are multiplied by <code>app.get_font_scale()</code>, and paddings, gaps and switches by <code>app.get_scale()</code>, so the UI keeps its proportions at any window size. Text never shrinks below 75% of its size, so small windows (like <code>"1/4"</code>) stay readable.</p>
+            <p data-since="1.1.0">Font sizes are multiplied by <code>app.get_font_scale()</code>, and paddings, gaps and switches by <code>app.get_scale()</code>, so the UI keeps its proportions at any window size. Text never shrinks below 75% of its size, so small windows (like <code>"25%"</code>) stay readable.</p>
             <p>Text fields and dropdowns always have the same height: <code>h</code> percent of the work area if you pass it, otherwise a default that scales with the window. It never goes below 48 px, because Flutter cannot draw a dropdown lower than that. Sliders, switches, checkboxes and radio buttons scale with the window (down to half size), and clicking a label toggles its control. They are wrapped in a small row, but <code>value</code>, <code>on_change</code> and <code>update()</code> work as on the Flet control.</p>
             <p>Button text always stays on one line. When a button has a fixed <code>w</code> or <code>h</code>, its font shrinks just enough to fit instead of wrapping.</p>
+            <p data-since="1.0.1">On phones the app stays clear of the status bar and notches. The top bar title shrinks to fit next to the buttons (and ends with "..." if it still does not fit), and its buttons stay big enough to tap. On compact screens dialogs with a <code>w</code> are at least 88% wide.</p>
+            <p data-since="1.0.1">Percent sizes shrink with the screen, but a phone is too narrow for four tiles in a row. Use <a href="tools.html#layout-and-dialogs"><code>tools.grid</code></a> or <code>app.is_compact()</code> to lay out fewer, wider things there.</p>
             <div class="note"><p>A widget with <code>w=100, h=100</code> fills the whole body. See <a href="examples.html#full-elementpy">full_element.py</a>.</p></div>
 
             <h2>Sizing helpers</h2>

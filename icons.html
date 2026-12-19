@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Icons — UnifiedUI Docs</title>
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+    <link rel="stylesheet" href="css/style.css">
+    <script>document.documentElement.dataset.mode = localStorage.getItem("uui-docs-mode") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
+</head>
+<body data-page="icons">
+<div class="layout">
+    <nav class="sidebar" id="sidebar"></nav>
+    <main class="content">
+        <article>
+            <h1>Icons</h1>
+            <p class="lead"><code>icon(name)</code> returns the <code>ft.Icons</code> value mapped to <code>name</code> in your app's <code>config/icons.json</code>.</p>
+            <p>The file is a JSON object of name → <code>ft.Icons</code> member name, read the first time an icon is asked for.</p>
+<pre data-title="config/icons.json"><code class="lang-json">
+{
+    "save": "SAVE_ROUNDED",
+    "delete": "DELETE_OUTLINE_ROUNDED"
+}
+</code></pre>
+<pre><code class="lang-python">
+from unified_ui import icon
+
+tools.ok_button(app, "Save", icon=icon("save"))
+</code></pre>
+
+            <h2>Functions</h2>
+            <table>
+                <thead><tr><th>Function</th><th>Description</th></tr></thead>
+                <tbody>
+                    <tr><td><code>icon(name)</code></td><td>The <code>ft.Icons</code> value for <code>name</code>. Raises <code>KeyError</code> for a name that is not in the file (or when the file is missing) and <code>AttributeError</code> when the mapped value is not an <code>ft.Icons</code> member.</td></tr>
+                    <tr><td><code>icon_names()</code></td><td>All names in <code>config/icons.json</code>.</td></tr>
+                </tbody>
+            </table>
+            <p>Both are also in the <code>unified_ui.icons</code> module. The file's path comes from <a href="paths.html#asset-folders">asset folders</a>.</p>
+        </article>
+    </main>
+    <aside class="toc" id="toc"></aside>
+</div>
+<script src="js/main.js"></script>
+</body>
+</html>

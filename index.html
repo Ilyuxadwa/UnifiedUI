@@ -49,7 +49,24 @@ pip install .
 </code></pre>
 
             <h2>Quick start</h2>
-<pre data-title="main.py"><code class="lang-python">
+<pre data-title="main.py" data-since="1.1.0"><code class="lang-python">
+from unified_ui import App, tools
+
+
+def ui(app):
+    app.add_element(app.alignment("rcenter",
+        tools.primary_text(app, "Hello!", font_size=32),
+        tools.main_button(app, "Click me", w=15, h=8, on_click=lambda: print("clicked")),
+    ))
+
+
+app = App()
+app.set_size("50%")
+app.set_version("1.0.0")
+app.set_ui(ui)
+app.run("My App")
+</code></pre>
+<pre data-title="main.py" data-until="1.0.1"><code class="lang-python">
 from unified_ui import App, tools
 
 
@@ -74,6 +91,7 @@ app.run("My App")
                 <li>after settings are applied</li>
                 <li>on <code>app.update()</code> and <code>app.navigate()</code></li>
             </ul>
+            <p data-since="1.1.0">Every app starts on a built-in <a href="app.html#loading-screen">loading screen</a> and opens its first page once the start callback has run and all sounds are loaded.</p>
             <div class="note"><p>Put all element creation inside the builder. Controls created outside it are not rebuilt when the theme or window size changes.</p></div>
         </article>
     </main>

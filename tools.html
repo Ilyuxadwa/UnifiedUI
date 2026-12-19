@@ -50,6 +50,7 @@ tools.cancel_button(app, "Cancel", w=12, h=6)
 <pre><code class="lang-python">
 tools.icon_button(app, ft.Icons.ADD_ROUNDED, "ok", on_click=lambda: add(), h=10)
 </code></pre>
+            <p data-since="1.1.0">Buttons play a <a href="#ui-sounds">UI sound</a> when clicked. A button without <code>on_click</code> stays silent.</p>
 
             <h2>Inputs</h2>
             <table>
@@ -89,6 +90,7 @@ tools.radio_group(app,
                 <tbody>
                     <tr><td><code>row(app, *controls, align="center", w, h)</code></td><td>Themed <code>ft.Row</code>.</td></tr>
                     <tr><td><code>column(app, *controls, align="start", w, h)</code></td><td>Themed <code>ft.Column</code>.</td></tr>
+                    <tr data-since="1.0.1"><td><code>grid(app, *controls, columns=4, compact_columns=2, align="center", w=100, spacing=2)</code></td><td>Rows of equally wide cells (it sets the controls' widths). Compact screens get <code>compact_columns</code> per row. <code>spacing</code> is a percent of the width.</td></tr>
                     <tr><td><code>card(app, content=None, w, h, padding=None, bgcolor=None)</code></td><td>Rounded surface with a border and a soft shadow.</td></tr>
                     <tr><td><code>divider(app, margin=None, w=None, h=None)</code></td><td>Horizontal line; <code>h</code> is its thickness (1 px by default).</td></tr>
                     <tr><td><code>dialog(app, title=None, content=None, actions=None, w, h, font_size)</code></td><td>Themed <code>ft.AlertDialog</code>. Show it with <code>app.open_dialog(...)</code>.</td></tr>
@@ -102,6 +104,36 @@ confirm = tools.dialog(app,
 )
 app.open_dialog(confirm)
 </code></pre>
+
+            <h2 data-since="1.1.0">UI sounds</h2>
+            <section data-since="1.1.0">
+            <p>The package ships short interface sounds, and the controls from <code>tools</code> play them on interaction with no setup:</p>
+            <table>
+                <thead><tr><th>Control</th><th>Sound</th></tr></thead>
+                <tbody>
+                    <tr><td><code>main_button</code>, <code>additional_button</code></td><td><code>click</code></td></tr>
+                    <tr><td><code>ok_button</code></td><td><code>confirm</code></td></tr>
+                    <tr><td><code>cancel_button</code></td><td><code>cancel</code></td></tr>
+                    <tr><td><code>icon_button</code></td><td><code>tap</code> (<code>confirm</code> for <code>kind="ok"</code>, <code>cancel</code> for <code>kind="cancel"</code>)</td></tr>
+                    <tr><td><code>switch</code>, <code>checkbox</code></td><td><code>toggle_on</code> or <code>toggle_off</code></td></tr>
+                    <tr><td><code>dropdown</code>, <code>radio_group</code></td><td><code>select</code></td></tr>
+                    <tr><td><code>slider</code></td><td><code>slide</code>, when the thumb is let go</td></tr>
+                    <tr><td>Top bar buttons</td><td><code>open</code> (<code>cancel</code> for Close)</td></tr>
+                </tbody>
+            </table>
+            <p>All names: <code>click</code>, <code>tap</code>, <code>confirm</code>, <code>cancel</code>, <code>toggle_on</code>, <code>toggle_off</code>, <code>select</code>, <code>slide</code>, <code>open</code>. Your own handlers still run as before, sync or async, with or without the event argument. UI sounds play at half the <a href="audio.html#master-volume">master volume</a>. The user turns them off with the <strong>UI sounds</strong> switch in settings; in code use <code>app.set_ui_sounds(False)</code>.</p>
+            <p>For controls you build yourself, wrap the handler with <code>tools.with_sound</code>:</p>
+<pre><code class="lang-python">
+ft.Button("Next", on_click=tools.with_sound(app, "click", on_next))
+app.play_ui_sound("open")
+</code></pre>
+            <table>
+                <thead><tr><th>Function</th><th>Description</th></tr></thead>
+                <tbody>
+                    <tr><td><code>with_sound(app, sound, handler=None)</code></td><td>Returns a handler that plays the UI sound <code>sound</code>, then calls <code>handler</code>. <code>sound</code> can also be a function that returns the name when the event happens.</td></tr>
+                </tbody>
+            </table>
+            </section>
 
             <h2>Table</h2>
             <p>A builder for themed data tables on a rounded card with striped rows. A row value can also be a ready control, such as a <code>tools.pill(...)</code>.</p>

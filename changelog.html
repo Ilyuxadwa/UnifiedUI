@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Changelog — UnifiedUI Docs</title>
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+    <link rel="stylesheet" href="css/style.css">
+    <script>document.documentElement.dataset.mode = localStorage.getItem("uui-docs-mode") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
+</head>
+<body data-page="changelog">
+<div class="layout">
+    <nav class="sidebar" id="sidebar"></nav>
+    <main class="content">
+        <article>
+            <h1>Changelog</h1>
+            <p class="lead">What each version of UnifiedUI added, changed, fixed and removed. Pick a version at the top right to read the docs for it.</p>
+
+            <h2>1.1.0</h2>
+            <p><span class="badge">In development</span></p>
+            <h3>Added</h3>
+            <ul>
+                <li><a href="app.html?v=1.1.0#window-sizes">Window sizes</a> <code>"phone portrait"</code> (9:19.5), <code>"phone landscape"</code> (19.5:9), <code>"tablet portrait"</code> (3:4), <code>"tablet landscape"</code> (4:3) and <code>"square"</code> (1:1) for <code>app.set_size(size)</code> and the Size dropdown in settings (desktop only). The window keeps its title bar, is centered, and its long side is 85% of the screen's short side.</li>
+                <li><a href="app.html?v=1.1.0#loading-screen">Loading screen</a>: every app starts on it while UnifiedUI runs the start callback from <code>set_next()</code> / <code>set_async_next()</code> and waits until every sound is loaded (at most 10 seconds). It also shows when the app is rebuilt after Apply in settings, and returns to the page that was open.</li>
+                <li><code>app.set_loading_text(title, text=None)</code>: the heading and the line of text of the loading screen.</li>
+                <li><a href="tools.html?v=1.1.0#ui-sounds">UI sounds</a>: the controls from <code>tools</code> and the top bar buttons play short built-in sounds on interaction, with no setup.</li>
+                <li>A <strong>UI sounds</strong> switch and a <strong>Volume</strong> slider in the System category of settings.</li>
+                <li><code>app.set_ui_sounds(enabled)</code>, <code>app.play_ui_sound(name)</code> and <code>tools.with_sound(app, sound, handler=None)</code>.</li>
+                <li><code>app.set_volume(value)</code>, <code>audio.set_master_volume(value)</code> and <code>audio.get_master_volume()</code>: the <a href="audio.html?v=1.1.0#master-volume">master volume</a> for every sound of the app.</li>
+                <li><code>AudioController.get_sound(name)</code>, <code>sound_names()</code> and <code>is_ready()</code>.</li>
+                <li><code>audio.all_ready()</code> and <code>await audio.wait_until_ready(timeout=10)</code>.</li>
+                <li><a href="icons.html?v=1.1.0"><code>icons</code></a> module with <code>icon(name)</code> and <code>icon_names()</code> (also <code>from unified_ui import icon, icon_names</code>): icons by name from the app's <code>config/icons.json</code>.</li>
+                <li><a href="paths.html?v=1.1.0#asset-folders"><code>utils.asset_dir(name)</code></a>: the folder where UnifiedUI looks for one kind of asset, set in the package's <code>config/paths.json</code>.</li>
+            </ul>
+            <h3>Changed</h3>
+            <ul>
+                <li>The sizes <code>"1/2"</code> and <code>"1/4"</code> are now <code>"50%"</code> and <code>"25%"</code>, and the Size setting is saved under those names. The old names still work.</li>
+                <li><code>app.set_size(size)</code>: the error for an unknown size lists every valid size.</li>
+                <li><code>app.get_scale()</code>: on desktop with one of the shaped sizes it is the window's short side / the screen's short side.</li>
+                <li><code>AudioController(page, volume, muted)</code> loads every sound file in <code>assets/sounds/</code> and its subfolders by itself. A sound's name is its path inside that folder without the extension; a sound in a subfolder can also be played by its file name alone when no other file has that name.</li>
+                <li><code>AudioController.add_sound()</code> is now optional, for a sound that needs its own volume or looping. Using a name that already exists replaces that sound.</li>
+                <li><code>AudioController.play(name)</code> and <code>stop(name)</code> raise <code>KeyError</code> for an unknown or ambiguous name instead of doing nothing.</li>
+                <li><code>AudioController.set_volume(value)</code> no longer overrides the volume a sound was given with <code>add_sound(..., volume=...)</code>.</li>
+                <li>The start callback from <code>set_next()</code> / <code>set_async_next()</code> runs while the loading screen shows, and the first page is built after it finishes.</li>
+                <li><code>app.navigate(name)</code> during loading opens the page when loading ends, in place of the first page.</li>
+                <li>The top bar shows no buttons except Close while the loading screen is up.</li>
+            </ul>
+            <h3>Fixed</h3>
+            <ul>
+                <li><code>AudioController.stop(name)</code> and <code>stop_all()</code> (and so <code>set_muted(True)</code>) failed; they now pause the sound and rewind it to the start.</li>
+            </ul>
+
+            <h2>1.0.1</h2>
+            <p><span class="badge">In development</span></p>
+            <h3>Added</h3>
+            <ul>
+                <li><a href="paths.html?v=1.0.1"><code>paths</code></a> module with <code>user_path(path)</code> and <code>user_copy(path)</code>: where to keep content the user adds or the app writes, next to the <code>.exe</code> in an app packed with <code>flet pack</code>.</li>
+                <li><a href="app.html?v=1.0.1#useful-attributes"><code>app.is_mobile()</code></a>: <code>True</code> on Android and iOS.</li>
+                <li><a href="app.html?v=1.0.1#useful-attributes"><code>app.is_compact()</code></a>: <code>True</code> when the window is narrower than 600 px (a phone in portrait).</li>
+                <li><a href="tools.html?v=1.0.1#layout-and-dialogs"><code>tools.grid</code></a>: rows of equally wide cells, with fewer per row on compact screens.</li>
+                <li><code>utils.dpi_factor()</code>: 96 divided by the system DPI (<code>0.5</code> at 200% display scaling), <code>1.0</code> when it can't be read.</li>
+            </ul>
+            <h3>Changed</h3>
+            <ul>
+                <li><code>app.get_scale()</code>: on phones and tablets it is the short screen side / 1080 instead of <code>1.0</code>.</li>
+                <li><code>app.get_work_area()</code>: leaves out the status bar and notches on phones.</li>
+                <li>Phone layout: the app stays clear of the status bar and notches, the top bar title shrinks to fit (ending with "..." if it still does not fit), and top bar buttons stay big enough to tap. On compact screens, dialogs with a <code>w</code> are at least 88% wide.</li>
+            </ul>
+            <h3>Fixed</h3>
+            <ul>
+                <li>The screen size and work area are read in scaled (logical) pixels even when the app is DPI-aware, for example after importing <code>pyautogui</code>. Window sizes (<code>"1/4"</code>, <code>"1/2"</code>, ...) and the UI scale no longer come out too big on screens with display scaling above 100%.</li>
+                <li>Themes and bundled fonts load when the package's files are not plain files on disk, as in a built app.</li>
+            </ul>
+
+            <h2>1.0.0</h2>
+            <p>The first documented version. Everything on these pages without a later version exists in 1.0.0.</p>
+        </article>
+    </main>
+    <aside class="toc" id="toc"></aside>
+</div>
+<script src="js/main.js"></script>
+</body>
+</html>
