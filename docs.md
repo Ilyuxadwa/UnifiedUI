@@ -26,13 +26,15 @@ def ui(app):
 
 
 app = App()
-app.set_size("1/2")
+app.set_size("50%")
 app.set_version("1.0.0")
 app.set_ui(ui)
 app.run("My App")
 ```
 
 `ui(app)` is a **builder function**. It is called every time the UI is (re)built — on start, after the settings are applied, and on `app.update()` / `app.navigate()`. Put all element creation inside it.
+
+Every app starts on a built-in [loading screen](#loading-screen) and opens its first page once the start callback has run and all sounds are loaded.
 
 ---
 
@@ -46,7 +48,7 @@ Call these before `app.run()`. All except `run` return `self`, so they can be ch
 | --- | --- |
 | `run(title)` | Starts the app. The title is shown in the top bar and is used as the prefix for saved data. |
 | `set_ui(builder)` | Sets the builder function for a single-page app. |
-| `set_size(size)` | Window size on desktop: `"full"`, `"full window"`, `"1/2"`, `"1/4"`. Default `"full"`. Settings show them as "100% Full Screen", "100% Windowed", "50%" and "25%". |
+| `set_size(size)` | Window size on desktop. Default `"full"`. See [Window sizes](#window-sizes). An unknown size raises `ValueError` that lists every valid size. |
 | `is_fixed_size(bool)` | If `True`, the user cannot change the size in settings. |
 | `set_orientation(o)` | `"landscape"` or `"portrait"` (mobile only). |
 | `set_version(str)` | Text shown in the footer (`v1.0.0`). |
@@ -54,8 +56,11 @@ Call these before `app.run()`. All except `run` return `self`, so they can be ch
 | `set_theme(name)` | Default theme of the app (e.g. `"Midnight"`). A theme the user picked in settings still wins. Default `"Dark"`. |
 | `set_logo(path)` | Image shown before the title in the top bar. |
 | `custom_settings(settings)` | Uses your own `Settings` object (see below). |
-| `set_next(callback)` | `callback(app)` is called after the UI is ready. |
-| `set_async_next(callback)` | Same, but for an `async` callback (runs as a task). |
+| `set_next(callback)` | `callback(app)` runs on start while the [loading screen](#loading-screen) shows. The first page opens after it finishes. |
+| `set_async_next(callback)` | Same, but for an `async` callback (awaited before the first page opens). |
+| `set_loading_text(title, text=None)` | Heading and line of text of the loading screen. Default `"Getting things ready"` and `"Just a moment..."`. |
+| `set_volume(value)` | Master volume of every sound of the app, `0` to `1`. The Volume slider in settings starts from it. See [Master volume](#master-volume). |
+| `set_ui_sounds(enabled)` | Turns the [UI sounds](#ui-sounds) on or off. The UI sounds switch in settings starts from it. Default `True`. |
 | `add_saved_keys(*keys)` | Registers storage keys that `delete_all()` should remove. |
 | `allow_delete_saved()` | Adds a "Danger zone" button in settings that wipes the registered keys and all settings, so the next start uses the defaults, then closes the app. |
 
@@ -68,6 +73,7 @@ Call these before `app.run()`. All except `run` return `self`, so they can be ch
 | `add_devider()` | Adds a horizontal divider line. |
 | `add_top_button(icon, dialog, tooltip, icon_color=None, pages=None)` | Adds an icon button to the top bar that opens a dialog. |
 | `open_dialog(dialog)` | Shows a Flet dialog. |
+| `play_ui_sound(name)` | Plays one of the [UI sounds](#ui-sounds). An unknown name raises `KeyError` that lists the names. |
 | `show_logs(logger)` | Opens a dialog with colored log entries from a `Logger`. |
 | `update()` | Re-runs the current builder and refreshes the page. |
 
@@ -75,6 +81,44 @@ Call these before `app.run()`. All except `run` return `self`, so they can be ch
 - `dialog` can be a ready `ft.AlertDialog` or a function `f(app) -> dialog` (built on click).
 - `icon_color` can be a color string or a function `f(theme) -> color`.
 - `pages` limits the button to one page name or a list of names.
+
+### Window sizes
+
+`set_size(size)` and the Size dropdown in settings (desktop only) take these values:
+
+| Size | Shown in settings as | Window |
+| --- | --- | --- |
+| `"full"` | 100% Full Screen | Full screen, no title bar. |
+| `"full window"` | 100% Windowed | Fills the work area, no title bar. |
+| `"50%"` | 50% | Screen size / 1.5, centered. |
+| `"25%"` | 25% | Screen size / 2, centered. |
+| `"phone portrait"` | Phone Portrait | 9:19.5 |
+| `"phone landscape"` | Phone Landscape | 19.5:9 |
+| `"tablet portrait"` | Tablet Portrait | 3:4 |
+| `"tablet landscape"` | Tablet Landscape | 4:3 |
+| `"square"` | Square | 1:1 |
+
+The shaped sizes (phone, tablet, square) keep the title bar and are centered; their long side is 85% of the screen's short side. With them `get_scale()` is the window's short side / the screen's short side, so a phone-shaped window scales like a real phone.
+
+The old names `"1/2"` and `"1/4"` still work and mean `"50%"` and `"25%"`, also in saved settings.
+
+### Loading screen
+
+Every app starts on a loading screen: a progress ring, a heading and a line of text. While it shows, UnifiedUI runs the start callback from `set_next()` / `set_async_next()` and waits until every sound is loaded: the UI sounds and every `AudioController` made by then. Then it opens the first page. It waits at most 10 seconds for the sounds, so a sound that fails to load can't keep the app on it.
+
+```python
+async def start(app):
+    app.data = await app.load("data", default={})
+    app.sounds = AudioController(app.page)
+
+
+app.set_loading_text("Loading your library", "This takes a few seconds...")
+app.set_async_next(start)
+```
+
+- The loading screen also shows when the app is rebuilt after **Apply** in settings, and then returns to the page that was open.
+- `app.navigate(name)` during loading (for example from the start callback) opens that page when loading ends, in place of the first page. An unknown name still raises `ValueError` right away.
+- While it shows, the top bar has no buttons except Close.
 
 ### Multiple pages
 
@@ -106,7 +150,7 @@ Settings fields are saved and loaded automatically.
 | `app.theme` | The active `Theme`. |
 | `app.settings` | The `Settings` object. |
 | `app.current_page` | Name of the current page. |
-| `app.get_scale()` | Scale factor: window width / screen width on desktop, the short screen side / 1080 on phones and tablets, `1.0` elsewhere. |
+| `app.get_scale()` | Scale factor: window width / screen width on desktop (window short side / screen short side with a [shaped size](#window-sizes)), the short screen side / 1080 on phones and tablets, `1.0` elsewhere. |
 | `app.get_font_scale()` | Scale used for text: like `get_scale()`, but never below `0.75`. |
 | `app.get_work_area()` | `(width, height)` of the body area in pixels, without the status bar and notches. |
 | `app.is_mobile()` | `True` on Android and iOS. |
@@ -132,7 +176,7 @@ Extra keyword args go to `tools.row` / `tools.column` (`w`, `h` in percent, plus
 
 ## Sizing
 
-Widths and heights in `tools` (`w`, `h`, `size`) are **percentages of the body work area**, not pixels. `w=50` means half of the body width. Font sizes are multiplied by `app.get_font_scale()`, and paddings, gaps and switches by `app.get_scale()`, so the UI keeps its proportions at any window size. Text never shrinks below 75% of its size, so small windows (like `"1/4"`) stay readable.
+Widths and heights in `tools` (`w`, `h`, `size`) are **percentages of the body work area**, not pixels. `w=50` means half of the body width. Font sizes are multiplied by `app.get_font_scale()`, and paddings, gaps and switches by `app.get_scale()`, so the UI keeps its proportions at any window size. Text never shrinks below 75% of its size, so small windows (like `"25%"`) stay readable.
 
 Text fields and dropdowns always have the same height: `h` percent of the work area if you pass it, otherwise a default that scales with the window. It never goes below 48 px, because Flutter cannot draw a dropdown lower than that. Sliders, switches, checkboxes and radio buttons scale with the window (down to half size), and clicking a label toggles its control. They are wrapped in a small row, but `value`, `on_change` and `update()` work as on the Flet control.
 
@@ -180,6 +224,8 @@ All take `(app, text, w=None, h=None, font_size=16, icon=None, on_click=None)`.
 
 `icon_button(app, icon, kind="additional", on_click=None, w=None, h=None, tooltip=None)` is a square icon button; `kind` is `"main"`, `"additional"`, `"ok"` or `"cancel"`, and its side is `w` percent of the width or `h` percent of the height.
 
+Buttons play a [UI sound](#ui-sounds) when clicked. A button without `on_click` stays silent.
+
 ### Inputs
 
 | Function | Description |
@@ -210,6 +256,34 @@ All take `(app, text, w=None, h=None, font_size=16, icon=None, on_click=None)`.
 | `card(app, content=None, w, h, padding=None, bgcolor=None)` | Rounded surface with a border and soft shadow. |
 | `divider(app, margin=None, w=None, h=None)` | Horizontal line; `h` is its thickness (1 px by default). |
 | `dialog(app, title=None, content=None, actions=None, w, h, font_size)` | Themed `ft.AlertDialog`. Show it with `app.open_dialog(...)`. |
+
+### UI sounds
+
+The package ships short interface sounds, and the controls from `tools` play them on interaction with no setup:
+
+| Control | Sound |
+| --- | --- |
+| `main_button`, `additional_button` | `click` |
+| `ok_button` | `confirm` |
+| `cancel_button` | `cancel` |
+| `icon_button` | `tap` (`confirm` for `kind="ok"`, `cancel` for `kind="cancel"`) |
+| `switch`, `checkbox` | `toggle_on` or `toggle_off` |
+| `dropdown`, `radio_group` | `select` |
+| `slider` | `slide`, when the thumb is let go |
+| Top bar buttons | `open` (`cancel` for Close) |
+
+All names: `click`, `tap`, `confirm`, `cancel`, `toggle_on`, `toggle_off`, `select`, `slide`, `open`. Your own handlers still run as before, sync or async, with or without the event argument. UI sounds play at half the [master volume](#master-volume). The user turns them off with the **UI sounds** switch in settings; in code use `app.set_ui_sounds(False)`.
+
+For controls you build yourself, wrap the handler with `tools.with_sound`:
+
+```python
+ft.Button("Next", on_click=tools.with_sound(app, "click", on_next))
+app.play_ui_sound("open")
+```
+
+| Function | Description |
+| --- | --- |
+| `with_sound(app, sound, handler=None)` | Returns a handler that plays the UI sound `sound`, then calls `handler`. `sound` can also be a function that returns the name when the event happens. |
 
 ### Table
 
@@ -242,7 +316,7 @@ table.clear().add_row("Carol", 12).update()
 
 ## Settings
 
-The settings dialog opens from the gear icon in the top bar. A **System** category with `Theme` (and `Size` on desktop, unless the size is fixed) is always added first.
+The settings dialog opens from the gear icon in the top bar. A **System** category is always added first. It has `Size` (on desktop, unless the size is fixed), `Theme`, `Volume` (the [master volume](#master-volume), `0` to `1`) and `UI sounds` (on by default).
 
 ```python
 from unified_ui import Settings
@@ -259,7 +333,7 @@ app.custom_settings(settings)
 
 | Method | Value |
 | --- | --- |
-| `add_dropdown(id, label, value, options, on_change=None, labels=None)` | string; `labels` maps an option to the text shown for it, e.g. `{"1/2": "50%"}` |
+| `add_dropdown(id, label, value, options, on_change=None, labels=None)` | string; `labels` maps an option to the text shown for it, e.g. `{"full": "100% Full Screen"}` |
 | `add_toggle(id, label, value, on_change=None)` | bool |
 | `add_text(id, label, value="", on_change=None)` | string |
 | `add_slider(id, label, value=0.0, min_value=0.0, max_value=1.0, divisions=None, on_change=None)` | float |
@@ -358,27 +432,73 @@ Each entry is also printed to the console. Other methods: `get()`, `clear()`, `c
 
 ## Audio
 
-`AudioController` plays sounds from the `assets/sounds/` folder of your app.
+`AudioController` plays the sound files of your app. It loads every file in `assets/sounds/` and its subfolders (`.mp3`, `.wav`, `.ogg`, `.m4a`, `.aac`, `.flac`) by itself.
 
 ```python
 from unified_ui.audio import AudioController
 
 def start(app):
-    sounds = AudioController(app.page, volume=0.8)
-    sounds.add_sound("click", "click.wav")
-    sounds.add_sound("music", "theme.mp3", volume=0.4, loop=True)
-    sounds.on_ready(lambda: sounds.play("music"))
+    app.sounds = AudioController(app.page, volume=0.8)
+    app.sounds.add_sound("music", "theme.mp3", volume=0.4, loop=True)
 
 app.set_next(start)
+
+# later, e.g. in a button handler:
+app.sounds.play("click")          # assets/sounds/click.wav
+app.sounds.play("english/done")   # assets/sounds/english/done.mp3
 ```
+
+A sound's name is its path inside `assets/sounds/` without the extension (`"click"`, `"english/done"`). A sound in a subfolder can also be played by its file name alone (`play("done")`) when no other file has that name. Create the controller in the start callback: the [loading screen](#loading-screen) then waits until its sounds are loaded.
 
 | Method | Description |
 | --- | --- |
-| `add_sound(name, src, volume=None, loop=False)` | Loads a sound. |
-| `on_ready(callback)` | Called when all added sounds are loaded. |
-| `play(name)` / `stop(name)` / `stop_all()` | Playback control. Muted controllers do not play. |
-| `set_volume(0..1)` / `get_volume()` | Volume for all sounds. |
+| `AudioController(page, volume=1.0, muted=False)` | Creates the controller and loads every sound file. |
+| `add_sound(name, src, volume=None, loop=False)` | Optional: loads a sound that needs its own volume or looping. `src` is relative to `assets/sounds/`. Using a name that already exists replaces that sound. |
+| `on_ready(callback)` | Called when all sounds are loaded. |
+| `is_ready()` | `True` when all sounds are loaded. |
+| `play(name)` / `stop(name)` / `stop_all()` | Playback control. `stop` pauses the sound and rewinds it to the start. Muted controllers do not play. |
+| `get_sound(name)` | The `flet_audio.Audio` control of a sound. |
+| `sound_names()` | Full names of all loaded sounds. |
+| `set_volume(0..1)` / `get_volume()` | Volume for all sounds that have no volume of their own from `add_sound()`. |
 | `set_muted(bool)` / `is_muted()` | Mute (also stops all sounds). |
+
+`play`, `stop` and `get_sound` raise `KeyError` for an unknown name, or for a file name that several subfolders share (the message lists the full names).
+
+### Master volume
+
+The **Volume** slider in settings is the master volume for every sound of the app: the [UI sounds](#ui-sounds) and the sounds of every `AudioController`. A sound plays at its own volume × the master volume. Set it with `app.set_volume(value)`, or from code that has no `App` at hand:
+
+| Function (`unified_ui.audio`) | Description |
+| --- | --- |
+| `set_master_volume(value)` / `get_master_volume()` | Master volume, `0` to `1`. Changing it updates sounds that are already loaded. |
+| `all_ready()` | `True` when every `AudioController` and the UI sounds are loaded. |
+| `await wait_until_ready(timeout=10)` | Waits until they are all loaded, at most `timeout` seconds. |
+
+---
+
+## Icons
+
+`icon(name)` returns the `ft.Icons` value mapped to `name` in your app's `config/icons.json`. The file is a JSON object of name → `ft.Icons` member name, read the first time an icon is asked for.
+
+```json
+{
+    "save": "SAVE_ROUNDED",
+    "delete": "DELETE_OUTLINE_ROUNDED"
+}
+```
+
+```python
+from unified_ui import icon
+
+tools.ok_button(app, "Save", icon=icon("save"))
+```
+
+| Function | Description |
+| --- | --- |
+| `icon(name)` | The `ft.Icons` value for `name`. Raises `KeyError` for a name that is not in the file (or when the file is missing) and `AttributeError` when the mapped value is not an `ft.Icons` member. |
+| `icon_names()` | All names in `config/icons.json`. |
+
+Both are also in the `unified_ui.icons` module.
 
 ---
 
@@ -397,6 +517,17 @@ games_dir = user_copy("assets/games")   # same, and on first run copies the bund
 | --- | --- |
 | `user_path(path)` | Path for user content, next to the `.exe` in a packed app. |
 | `user_copy(path)` | Like `user_path`, but first copies the bundled file or folder there if it is missing. |
+
+### Asset folders
+
+UnifiedUI reads the sounds folder and the icons file from paths relative to your app's root, set in the package's `config/paths.json`:
+
+| Name | Path |
+| --- | --- |
+| `"sounds"` | `assets/sounds` |
+| `"icons"` | `config/icons.json` |
+
+`unified_ui.utils.asset_dir(name)` returns the path for a name, e.g. `asset_dir("sounds")` is `"assets/sounds"`. An unknown name raises `KeyError`.
 
 ---
 

@@ -30,10 +30,13 @@ UnifiedUI is a small UI layer on top of [Flet](https://flet.dev). It gives every
 - **Themed widgets** — buttons, text, inputs, dropdowns, sliders, switches, progress, tables and dialogs in one call.
 - **9 built-in themes** — Dark, Light, Midnight, Emerald, Amethyst, Graphite, Deep Ocean, Desert, Limy; add your own with a JSON file.
 - **Settings dialog** — dropdowns, toggles, text, sliders and folder pickers, saved and loaded automatically.
-- **Responsive sizing** — sizes in percent of the work area, scaled with the window. On phones the app stays clear of the status bar and notches, and `tools.grid` puts fewer, wider cells in a row.
+- **Responsive sizing** — sizes in percent of the work area, scaled with the window. On phones the app stays clear of the status bar and notches, and `tools.grid` puts fewer, wider cells in a row. On desktop, phone, tablet and square window shapes let you try mobile layouts.
+- **Loading screen** — every app starts on one while your start callback runs and its sounds load.
 - **Multiple pages** — register pages and navigate between them.
 - **Storage** — simple async `save` / `load` / `delete`.
-- **Logger and audio** — colored log dialog with copy, and a sound controller with volume and mute.
+- **Sounds** — widgets play built-in UI sounds, and a sound controller loads every file in `assets/sounds/` by itself, with a master volume in settings.
+- **Icons by name** — map names to Flet icons in `config/icons.json` and use `icon("save")`.
+- **Logger** — colored log dialog with copy.
 - **User content paths** — `user_path` / `user_copy` keep files the user adds next to the `.exe` of a packed app.
 - **Cross-platform** — desktop, web and mobile through Flet.
 
@@ -85,7 +88,7 @@ def ui(app):
 
 
 app = App()
-app.set_size("1/2")
+app.set_size("50%")
 app.set_version("1.0.0")
 app.set_ui(ui)
 app.run("My App")
@@ -147,15 +150,19 @@ git push origin my-change
 UnifiedUI/
 ├── unified_ui/
 │   ├── scripts/        # package source (installed as `unified_ui`)
-│   │   ├── __init__.py # public API: App, Settings, tools, get_theme, available_themes
-│   │   ├── app.py      # App class: window, top bar, pages, storage, dialogs
+│   │   ├── __init__.py # public API: App, Settings, tools, get_theme, available_themes, icon, icon_names
+│   │   ├── app.py      # App class: window, top bar, loading screen, pages, storage, dialogs
 │   │   ├── tools.py    # themed widgets (buttons, text, inputs, table, ...)
 │   │   ├── settings.py # Settings, categories and field types
 │   │   ├── theme.py    # theme loading and Flet theme styling
 │   │   ├── paths.py    # user_path and user_copy
 │   │   ├── logger.py   # Logger
-│   │   ├── audio.py    # AudioController
-│   │   └── utils.py    # shared helpers
+│   │   ├── audio.py    # AudioController and master volume
+│   │   ├── ui_sounds.py # built-in UI sounds
+│   │   ├── icons.py    # icon and icon_names
+│   │   └── utils.py    # config loading and shared helpers
+│   ├── config/         # package config (paths.json)
+│   ├── sounds/         # UI sound files
 │   ├── themes/         # theme JSON files
 │   └── fonts/          # Outfit and JetBrains Mono
 ├── examples/           # runnable examples
